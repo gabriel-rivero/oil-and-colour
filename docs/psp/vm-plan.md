@@ -5,9 +5,11 @@ bars, palettes and file formats are observed rather than guessed. Everything we 
 clean-room (D-rules in `docs/psp/VISION.md`): we copy *labels, layout and behaviour*, never
 artwork, icons, palettes as assets, or code.
 
-Status 2026-10-22: **host ready, guest not installed.** SVM is on and VirtualBox 7.2.22 boots VMs
-with hardware acceleration (verified with a throwaway headless VM). The remaining gate is the
-Windows 2000 / PSP 7.04 install media -- see `docs/psp/vm-images.md`.
+Status 2026-10-22: **host ready, guest installing.** SVM is on and VirtualBox 7.2.22 boots VMs
+with hardware acceleration (verified with a throwaway headless VM). The VM is created by
+`docs/psp/vm-setup.ps1` (idempotent: `-AttachPspIso` for the PSP CD, `-CreateShareDisk` for the
+fallback share disk); Windows 2000 SP4 was installing on 2026-10-22. The install media are recorded
+with hashes in `docs/psp/vm-images.md`.
 
 ---
 
@@ -104,12 +106,17 @@ reproducible and we can prove later which build the observations came from.
 |---|---|---|
 | Type/version | Microsoft Windows / Windows 2000 (or XP) | Sensible defaults for IDE + VGA. |
 | RAM | 1024 MB | Comfortable; PSP 7 needs little. |
-| CPUs | 2 | Faster installs; PSP itself is single-threaded. |
+| CPUs | **1** | Validated, not a preference: with 2 CPUs text-mode setup still installs the uniprocessor kernel and the first GUI boot dies with `STOP: c0000249` (`STATUS_IMAGE_MP_UP_MISMATCH`). Section 11. |
+| IOAPIC | **on** | The ACPI HAL setup installs needs it; with it off the guest hangs at the "Starting Windows..." splash. Section 11. |
+| Chipset / IDE | i440FX + PIIX4; disk on IDE 0:0, CD on 1:0 | Windows 2000 has native PIIX4 drivers; SATA would need a driver floppy at setup time. |
 | Disk | 8 GB VDI, dynamically allocated, on D: | Room for PSP + samples. |
-| Graphics | VBoxSVGA, 64 MB, 3D **off** | PSP 7 is GDI; no GL needed. |
-| Display | 1024×768, 16-bit, fixed | Comparable screenshots. |
-| Network | NAT (or none) | PSP needs no network. |
-| Shared folder | `paintshop-ref` → a staging dir on the host | Moves `.psp` files out without burning CDs. |
+| Graphics | **VBoxVGA**, 32 MB, 3D **off** | PSP 7 is GDI; the legacy controller is where the 2000-era VESA modes come from. |
+| Nested paging | **off** | Windows 2000 on AMD hosts is known to misbehave with nested paging; it stayed off for the whole validated run. |
+| Firmware | BIOS | Windows 2000 cannot boot UEFI. |
+| Audio / USB | off | Nothing to gain, one less driver to wedge setup. |
+| Display | 1024x768, 16-bit, fixed | Comparable screenshots. Needs Guest Additions or a Super VGA driver; validate after install. |
+| Network | NAT (PCnet Am79C973) | PSP needs no network. |
+| Shared folder | `paintshop-ref` -> a staging dir on the host | Moves `.psp` files out without burning CDs. Needs Guest Additions: VirtualBox's guest table lists Windows 2000 as "works, with Additions" and the additions ISO ships an x86 installer for NT4+/2000+. **If the additions refuse to install**, fall back to the 1 GB VHD share disk (`vm-setup.ps1 -CreateShareDisk`): the guest formats it FAT32, the host attaches it with `Mount-DiskImage` while it is detached from the VM. |
 | Snapshots | `clean-install`, `psp7-installed` | Re-arm after experimenting. |
 
 QEMU equivalent (Route B), for reference:
@@ -131,6 +138,20 @@ Do this in **one pass per category**, saving PNGs into `docs/psp/reference/psp7-
 they sort: `menu-01-file.png`, `menu-01-file-open.png`, `dialog-file-new.png`, `palette-layers.png`.
 Keep a running index in `docs/psp/reference/psp7-ui/INDEX.md` (this file *is* committed; it holds
 our notes only, not the images).
+
+### 6.0 How to take a screenshot (validated 2026-10-22)
+
+Screenshots come from the **host**, straight off the guest framebuffer -- no in-guest screenshot
+tool, no clipboard, no Guest Additions:
+
+```powershell
+& 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe' controlvm psp7-win2000 screenshotpng out.png
+```
+
+This works headless and in the GUI session, captures exactly the guest's pixels, and is scriptable:
+open a menu with `keyboardputscancode`, then `screenshotpng`. Menus are therefore capturable by an
+agent without touching the desktop. (Note: `keyboardputscancode` registers one scancode group per
+invocation; sending `1c 9c` in a single call was silently ignored during the Windows 2000 install.)
 
 ### 6.1 Menu tree (the primary deliverable)
 
@@ -233,10 +254,13 @@ third-party artwork). Files from the PsP community need written permission (next
 ## 10. Start checklist
 
 - [x] Choose Route A (SVM + VirtualBox) or B (QEMU/TCG). -- **A**, 2026-10-21.
-- [ ] Obtain the Windows 2000 and PSP 7.04 images; record name/size/sha256 in `vm-images.md`.
+- [x] Obtain the Windows 2000 and PSP 7.04 images; record name/size/sha256 in `vm-images.md`.
+      -- both fetched 2026-10-22, hashes verified against the items.
 - [x] Install the hypervisor; confirm hardware accel (A) or accept TCG (B). -- VirtualBox 7.2.22,
       AMD-V confirmed 2026-10-22 (scratch VM booted).
-- [ ] Install the guest: 1024×768, 16-bit, Classic theme.
+- [ ] Install the guest: 1024x768, 16-bit, Classic theme. -- **in progress 2026-10-22**: text mode
+      done, GUI wizard reached the device-detection step, then the VM was powered off for the night.
+      Resume by booting the VM (see section 11 for the settings that get this far).
 - [ ] Snapshot `clean-install`.
 - [ ] Install PSP 7.04; snapshot `psp7-installed`.
 - [ ] Capture pass 1: menu bar + every top-level menu, no document.
@@ -245,3 +269,66 @@ third-party artwork). Files from the PsP community need written permission (next
 - [ ] Capture pass 4: dialogs.
 - [ ] Transcribe `docs/psp/menu-tree.psp7.md`; generate the catalog.
 - [ ] Save the corpus matrix into the VM shared folder and copy out.
+
+---
+
+## 11. Windows 2000 guest: the validated recipe and what went wrong on the way
+
+Written 2026-10-22, after driving an install from the host. Everything below was observed on this
+machine (VirtualBox 7.2.22, Ryzen 9 5900XT, Windows 11 Home) -- it is not folklore. `vm-setup.ps1`
+already encodes it; this section explains why each value is there.
+
+### 11.1 The working configuration
+
+`ostype Windows2000`, BIOS firmware, 1024 MB, **1 CPU**, **IOAPIC on**, i440FX + PIIX4 IDE, 8 GB
+dynamic VDI, **VBoxVGA** 32 MB with 3D off, nested paging off, NAT (PCnet), no audio, no USB.
+Boot order `dvd, disk` for text mode, then `disk` only.
+
+### 11.2 Three failure modes, in the order they appeared
+
+1. **`STOP: c0000249` on the first GUI-phase boot.** That status is
+   `STATUS_IMAGE_MP_UP_MISMATCH`: a uniprocessor kernel on a machine the loader considers
+   multiprocessor. Setting **CPUs to 1** fixed it. With 2 CPUs the text-mode phase had installed
+   the UP kernel anyway, so the two sides disagreed.
+   How we identified it: `0xC0000249` in the Windows SDK's `ntstatus.h`
+   (`C:\Program Files (x86)\Windows Kits\10\Include\<ver>\shared\ntstatus.h`).
+2. **Hang at the "Starting Windows..." splash** after the above fix (screen painted, guest process
+   at ~0% CPU). Not the display: it also hung with F8 -> *Enable VGA Mode*. The cause was the
+   **IOAPIC**, which we had turned off while chasing (1). The ACPI HAL needs it. Turning the IOAPIC
+   back on started the setup wizard immediately.
+3. **Nested paging off** was tried between (1) and (2) and did not change either symptom; it stayed
+   off because Windows 2000 on AMD hosts has documented trouble with it. Do not credit it with a fix.
+
+### 11.3 Host-side techniques that made this possible
+
+- **Screenshots** without Guest Additions: `VBoxManage controlvm <vm> screenshotpng <file>`.
+  Section 6.0. This is also how the capture passes will work: keyboard input + screenshot, fully
+  scriptable.
+- **Reading the guest's disk from the host without admin**: 7-Zip opens the VDI and walks the NTFS
+  inside it -- `& 'C:\Program Files\7-Zip\7z.exe' l <disk>.vdi` and
+  `7z x <disk>.vdi -so 'boot.ini'` (used to read `boot.ini`, `WINDOWS\repair\setup.log`).
+  `Mount-DiskImage` on a VHD **fails in a non-elevated shell** ("A required privilege is not held by
+  the client"), so the 7-Zip route is the one to reach for.
+- **Keyboard automation**: `controlvm keyboardputscancode` registers **one scancode group per
+  invocation**. Sending `1c 9c` (Enter make+break) in a single call was silently ignored; sending
+  `1c`, then `9c`, worked. Extended keys are two bytes in one call (`e0 50` = Down).
+- **NTLDR's F8 menu** is reachable by spamming F8 for ~6 s after the CD prompt. Count the Down
+  presses carefully and **screenshot before pressing Enter**: from *Safe Mode*, "Enable Boot
+  Logging" is **3** downs, not 4 (4 lands on *Enable VGA Mode*).
+- `boot.ini` for this install is `multi(0)disk(0)rdisk(0)partition(1)\WINDOWS` and the system root is
+  `C:\WINDOWS` (not `WINNT`, as a 9x-era habit suggests).
+
+### 11.4 Resume point (2026-10-22, late)
+
+The VM `psp7-win2000` exists on `D:\vm\psp7-win2000\` (VDI ~1.3 GB) and is **powered off**
+deliberately, mid-install: text-mode setup completed, file copy completed, and the GUI wizard had
+reached "Installing Devices" (~50%). Nothing is corrupted by this -- the wizard restarts at the same
+step on the next boot.
+
+1. `docs\psp\vm-setup.ps1 -BootFromDisk` (disk-only boot, so no stray keypress re-enters setup).
+2. `VBoxManage startvm psp7-win2000` -- finish the wizard: regional settings, name/org, product key
+   (the item description in `vm-images.md` records where the key lives), computer name, admin
+   password, date/time, network (Typical), workgroup, finish, reboot, log in.
+3. Set the display to 1024x768 / 16-bit (Guest Additions, or a Super VGA/VBEMP driver if the
+   additions refuse) and the Windows Classic theme; then snapshot `clean-install`.
+4. Mount the PSP ISO (`vm-setup.ps1 -AttachPspIso`), install PSP 7.04, snapshot `psp7-installed`.

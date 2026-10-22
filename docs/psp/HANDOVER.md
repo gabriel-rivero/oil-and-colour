@@ -33,7 +33,8 @@ Project directory: `C:\Users\gabri\projects\paintshop-rs\`
 | Reference PDFs | `docs/psp/reference/` (3 specs + 2 manuals), gitignored |
 | Build status | **Unblocked and verified 2026-10-21 evening (after reboot)** -- see below |
 | GPU | NVIDIA RTX 4060 Ti, DX12 (wgpu), 7949 MB video memory, ~93 fps idle |
-| Virtualization | **SVM on** (`Virtualization Enabled In Firmware: Yes`), VBS off. **VirtualBox 7.2.22** reports `Processor supports HW virtualization: yes` and a throwaway headless VM started and powered off cleanly on 2026-10-22. No guest installed yet: the install media is now the gate. See `docs/psp/vm-plan.md` and `docs/psp/vm-images.md` |
+| Virtualization | **SVM on**, VBS off. VirtualBox 7.2.22 runs accelerated guests (verified 2026-10-22). **VM `psp7-win2000` exists** on `D:\vm\psp7-win2000\` with Windows 2000 mid-install (GUI wizard reached, powered off for the night): resume per `docs/psp/vm-plan.md` section 11.4 |
+| VM install media | `docs/psp/reference/vm/Win2kProSP4en-US.iso` + `PSP704_AE.iso`, fetched from archive.org 2026-10-22, hashes verified against the items (`docs/psp/vm-images.md`) |
 
 **The blocker (resolved):** Smart App Control was **on** (`VerifiedAndReputablePolicyState = 1`).
 Every locally compiled binary was refused with `An Application Control policy has blocked this file.
@@ -67,8 +68,14 @@ stroke). Boot notes worth keeping:
 **Second reboot (UEFI SVM, 2026-10-22):** `systeminfo` now reports `Virtualization Enabled In
 Firmware: Yes`; VBS is still off, so nothing contends for AMD-V. `VBoxManage list hostinfo` reports
 `Processor supports HW virtualization: yes` (plus nested paging and unrestricted guest). A throwaway
-headless VM booted and powered off cleanly, so the hypervisor really initialises; nothing is
-installed yet. **The next gate is the install media, not the host** -- see `docs/psp/vm-images.md`.
+headless VM booted and powered off cleanly, so the hypervisor really initialises.
+
+**Same night, the VM went in:** media fetched and hash-verified, `docs/psp/vm-setup.ps1` written, and
+`psp7-win2000` created and driven through Windows 2000 text-mode setup from the host (scancodes +
+`controlvm screenshotpng`). The GUI wizard reached "Installing Devices" and was powered off there so
+the machine could be shut down; nothing is half-written. Two settings decide whether this guest boots
+at all -- **1 CPU** and **IOAPIC on** -- and section 11 of `docs/psp/vm-plan.md` explains both, plus
+the resume procedure (11.4).
 
 ### Server (`gabriel-server`, Intel N250, 4c/16 GB, no dGPU)
 
@@ -109,6 +116,8 @@ Verified:
   failures are upstream GPU-timing tests, not our bug (next action 3a/3b).
 - Our desktop toolchain is complete: Smart App Control off and AMD-V (SVM) enabled, VirtualBox
   7.2.22 booting guests with hardware acceleration (2026-10-22).
+- Windows 2000 Professional SP4 installs in VirtualBox on this host once the guest is given 1 CPU
+  and the IOAPIC (2026-10-22): text mode and the file copy complete; the GUI wizard is unfinished.
 - The PSP format has public specs v3-v8; v5, v6, v7, v8 PDFs are on disk.
 - No Rust crate exists for the PSP image format (crates.io, 2026-10-21).
 - PSP 2023 is the last release, Windows-only, dormant per Corel support (Mar 2025).
@@ -161,19 +170,22 @@ Assumed / not yet verified:
       dialog screenshots and window metrics; do not start drafting `psp_menu_catalog.rs` from the
       PDF seed.
    5b. **Resume point (2026-10-22, after the SVM reboot).** VirtualBox 7.2.22 is installed and
-      verified accelerated; pick up here:
+      verified accelerated:
       1. ~~Confirm acceleration.~~ **Done 2026-10-22.** `Virtualization Enabled In Firmware: Yes`;
          `VBoxManage list hostinfo` -> `Processor supports HW virtualization: yes`; a throwaway
          headless VM started and powered off, so AMD-V is live. VBS stays off (no contention).
-      2. **BLOCKED on install media.** Drop the Windows 2000 and PSP 7.04 images into
-         `docs/psp/reference/vm/` (gitignored, currently empty) and record name/size/sha256 in
-         `docs/psp/vm-images.md` -- committed, because the whole `reference/vm/` tree is ignored,
-         so a manifest living inside it would never reach the repo.
-      3. Then follow `docs/psp/vm-plan.md` sections 5-10: create the VM on D:, install the guest
-         (1024x768, 16-bit, Classic theme), snapshot `clean-install`, install PSP 7.04, snapshot
-         `psp7-installed`, then capture pass 1 (menu bar and top-level menus).
-      4. Transcribe as you go into `docs/psp/menu-tree.psp7.md`; that file, not the PDF seed, is
-         what `psp_menu_catalog.rs` gets generated from.
+      2. ~~Install media.~~ **Done 2026-10-22.** Both ISOs fetched from archive.org into
+         `docs/psp/reference/vm/` and hash-verified; manifest in `docs/psp/vm-images.md` (committed,
+         because that tree is gitignored).
+      3. ~~Create the VM.~~ **Done 2026-10-22.** `docs/psp/vm-setup.ps1` creates it idempotently;
+         `psp7-win2000` is on `D:\vm\` and got through Windows 2000 text mode plus the file copy.
+         **The GUI wizard is unfinished** -- resume at `docs/psp/vm-plan.md` section 11.4, then
+         snapshot `clean-install`, install PSP 7.04, snapshot `psp7-installed`.
+   5c. Then capture pass 1 (menu bar and every top-level menu) with
+      `VBoxManage controlvm psp7-win2000 screenshotpng` -- see `vm-plan.md` section 6.0; screenshots
+      come from the host, no Guest Additions needed. Transcribe as you go into
+      `docs/psp/menu-tree.psp7.md`; that file, not the PDF seed, is what `psp_menu_catalog.rs` gets
+      generated from.
 6. Create `crates/psp-format` skeleton: signature/header parsing, block walker, tests from the
    spec, register in `xtask/src/layers.rs` as L0.
 7. Start corpus collection: post in the PSP community for donated `.psp` files with written
@@ -207,6 +219,17 @@ Assumed / not yet verified:
   look like a linker error on Windows; it looks like os error 4551 under SAC.
 - **The Corel PSP specs are copyrighted.** Keep them in `docs/psp/reference/` (gitignored), cite
   facts, never copy text into shipped docs.
+- **Windows 2000 in VirtualBox needs 1 CPU and the IOAPIC on.** Two CPUs give
+  `STOP: c0000249` (`STATUS_IMAGE_MP_UP_MISMATCH`, UP kernel on a multiprocessor machine) and an
+  off IOAPIC hangs the ACPI HAL at the "Starting Windows..." splash. Details and diagnosis in
+  `docs/psp/vm-plan.md` section 11 -- do not "tune" those two values without re-testing.
+- **`VBoxManage controlvm keyboardputscancode` takes one scancode group per call.** Passing
+  `1c 9c` (Enter make+break) in a single invocation is silently ignored; call it twice.
+- **Read guest files with 7-Zip, not `Mount-DiskImage`.** `7z l <disk>.vdi` walks the NTFS inside the
+  VDI with no elevation; `Mount-DiskImage` on a VHD fails in a normal shell ("A required privilege is
+  not held by the client").
+- **In NTLDR's F8 menu, count the arrows and screenshot before Enter.** From *Safe Mode*, "Enable
+  Boot Logging" is 3 downs and "Enable VGA Mode" is 4; guessing 4 silently boots the wrong mode.
 
 ## 6. Open questions for Gabriel
 
@@ -245,6 +268,7 @@ paintshop-rs/                the fork root: PhotoCraft @ 38bc5e91 + our addition
     psp-features.md         feature inventory, status tags, priorities
     psp9-menu-paths.md      candidate paths from the PSP 9 PDF (seed only, non-authoritative)
     vm-plan.md              PSP 7 reference VM: routes, capture protocol, legal rules
+    vm-setup.ps1            creates/extends the VM (idempotent; encodes the validated settings)
     vm-images.md            install-media manifest: name/size/sha256 of the guest + PSP ISOs
     architecture.md         fork architecture, new crates, rebase, budgets
     roadmap.md              M0-M8, exit criteria, immediate backlog
