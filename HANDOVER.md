@@ -64,6 +64,13 @@ If it still reports os error 4551, SAC did not take effect: check
   `target/` deleted) to hand the desktop clean. Do not assume cargo exists there.
 - No GPU: GUI only via llvmpipe/Vulkan, slow. Real UI work belongs on the desktop.
 
+### GitHub
+
+Private repo: <https://github.com/gabriel-rivero/oil-and-colour> (created 2026-10-21, branch `main`).
+First push: `619631b` -- docs only, 12 files. `vendor/` and the reference PDFs are gitignored;
+they get re-cloned or re-rooted per D5. Auth comes from the stored `git` credential for
+`gabriel-rivero` (token scopes: `repo`, `workflow`).
+
 ### Obsidian
 
 `ObsidianMainVault/Projects/Paintshop-RS.md` is the index note; it points here and records the
