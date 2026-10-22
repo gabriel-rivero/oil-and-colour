@@ -33,6 +33,7 @@ Project directory: `C:\Users\gabri\projects\paintshop-rs\`
 | Reference PDFs | `docs/psp/reference/` (3 specs + 2 manuals), gitignored |
 | Build status | **Unblocked and verified 2026-10-21 evening (after reboot)** -- see below |
 | GPU | NVIDIA RTX 4060 Ti, DX12 (wgpu), 7949 MB video memory, ~93 fps idle |
+| Virtualization | **SVM disabled in UEFI** (`Virtualization Enabled In Firmware: No`); VBS off, no hypervisor installed -- see `docs/psp/vm-plan.md` |
 
 **The blocker (resolved):** Smart App Control was **on** (`VerifiedAndReputablePolicyState = 1`).
 Every locally compiled binary was refused with `An Application Control policy has blocked this file.
@@ -146,9 +147,13 @@ Assumed / not yet verified:
    shortcut appendix. Only inline `Menu > Item` mentions exist, which yield **206 candidate paths
    across 11 menus**, no submenus, order or state rules. They are saved, clearly labelled as
    non-authoritative, in `docs/psp/psp9-menu-paths.md`.
-   5a. **The authoritative tree needs a running PSP 7** (VM + archive.org ISO), or donated menu
-      screenshots. Same trip gives us corpus files and real UI reference shots. Decide before
-      drafting `psp_menu_catalog.rs`; do not encode the seed as if it were the spec.
+   5a. **The authoritative tree needs a running PSP 7.** Plan, host findings and the full capture
+      protocol are in `docs/psp/vm-plan.md`. Blocker discovered 2026-10-21: **AMD-V (SVM) is off in
+      firmware** (`systeminfo` → `Virtualization Enabled In Firmware: No`), so VirtualBox cannot
+      start until it is enabled in UEFI; Windows 11 Home has no Hyper-V, and no hypervisor is
+      installed yet. Route B is QEMU with `-accel tcg` (no BIOS visit, slow). Same trip also
+      produces the `.psp` corpus, dialog screenshots and window metrics; do not start drafting
+      `psp_menu_catalog.rs` from the PDF seed.
 6. Create `crates/psp-format` skeleton: signature/header parsing, block walker, tests from the
    spec, register in `xtask/src/layers.rs` as L0.
 7. Start corpus collection: post in the PSP community for donated `.psp` files with written
@@ -218,6 +223,7 @@ paintshop-rs/                the fork root: PhotoCraft @ 38bc5e91 + our addition
     HANDOVER.md             this file
     landscape.md            market + prior art + format ecosystem
     psp-features.md         feature inventory, status tags, priorities
+  vm-plan.md              PSP 7 reference VM: routes, capture protocol, legal rules
     architecture.md         fork architecture, new crates, rebase, budgets
     roadmap.md              M0-M8, exit criteria, immediate backlog
     decisions.md            ADRs D1-D12

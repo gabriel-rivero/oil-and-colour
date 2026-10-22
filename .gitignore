@@ -15,8 +15,10 @@ __pycache__/
 
 # -- Our additions below this line ------------------------------------------
 
-# Reference PDFs are copyrighted: local only, never committed
+# Reference PDFs and VM artefacts are copyrighted: local only, never committed
 docs/psp/reference/*.pdf
+docs/psp/reference/vm/
+docs/psp/reference/psp7-ui/
 
 # Test corpora and sample images (licensing varies; keep out of the repo)
 corpus/
