@@ -120,8 +120,10 @@ notes state exactly what is and is not at parity.
 4. ~~`cargo test --workspace`: record pass/fail and wall time~~ **Done: 4,798 pass / 2 known
    GPU-timing failures.**
 5. ~~Re-root as a fork (D5)~~ **Done: `upstream` remote, docs in `docs/psp/`, `vendor/` deleted.**
-6. Extract the PSP 9 menu tree from `docs/psp/reference/psp9-user-guide.pdf` (install a PDF text
-   extractor) into a machine-readable list -> first draft of `psp_menu_catalog.rs`.
+6. Menu tree: the PSP 9 guide cannot supply it (see `HANDOVER.md` 5a). Candidates from its inline
+   references are in `docs/psp/psp9-menu-paths.md` (206 paths, non-authoritative). The real tree
+   needs a running PSP 7 in a VM. Meanwhile: `crates/psp-format` skeleton with the signature/header
+   parser and block walker, plus tests from the spec; no pixel decoding yet.
 7. Stand up `psp-format` skeleton with the signature/header parser and the block walker, plus
    tests from the spec; no pixel decoding yet.
 8. Acquire corpus: ask the PSP community for donated `.psp` files (with written permission);

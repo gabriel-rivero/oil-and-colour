@@ -139,10 +139,16 @@ Assumed / not yet verified:
    upstream's rules plus a marked "our additions" block. Verifying the new root needed a **full
    `cargo clean`**: moving `target/` carried build scripts that still pointed at the deleted clone
    (see gotchas).
-5. Extract the PSP 9 menu tree from `docs/psp/reference/psp9-user-guide.pdf` (no PDF text extractor is
-   installed; `python` is the Windows Store stub, `pdftotext` absent). Options: install poppler,
-   `cargo install pdftotext`, or parse the PDF with a Rust crate in a throwaway binary. Output: a
-   machine-readable list -> first draft of `psp_menu_catalog.rs`.
+5. Extract the PSP 9 menu tree from `docs/psp/reference/psp9-user-guide.pdf` -- **partly done, and
+   the PDF is not the right source.** Text extraction works (a throwaway `pdf-extract` binary
+   outside the repo; `python` is still the Store stub, `pdftotext` still absent): 901,698 bytes,
+   19,534 lines. But the guide documents *features*, not menus: no menu-reference chapter, no
+   shortcut appendix. Only inline `Menu > Item` mentions exist, which yield **206 candidate paths
+   across 11 menus**, no submenus, order or state rules. They are saved, clearly labelled as
+   non-authoritative, in `docs/psp/psp9-menu-paths.md`.
+   5a. **The authoritative tree needs a running PSP 7** (VM + archive.org ISO), or donated menu
+      screenshots. Same trip gives us corpus files and real UI reference shots. Decide before
+      drafting `psp_menu_catalog.rs`; do not encode the seed as if it were the spec.
 6. Create `crates/psp-format` skeleton: signature/header parsing, block walker, tests from the
    spec, register in `xtask/src/layers.rs` as L0.
 7. Start corpus collection: post in the PSP community for donated `.psp` files with written
