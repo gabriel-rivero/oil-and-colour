@@ -190,10 +190,10 @@ Assumed / not yet verified:
    no overlap with Corel marks or the Craft suite. Registrar check and trademark search still owed
    before launch. See `docs/psp/VISION.md` -> "Chosen name" and D6.
 
-2. **GitHub.** Private repo: <https://github.com/gabriel-rivero/oil-and-colour> (created
-   2026-10-21). Auth works through the stored `git` credential for `gabriel-rivero`; the token has
-   `repo` + `workflow` scopes. Push from this directory with `git push`.
-2. **Repo hosting.** Private GitHub repo now, or keep it local until the fork is re-rooted?
+2. ~~**GitHub / repo hosting.**~~ **Resolved:** private repo
+   <https://github.com/gabriel-rivero/oil-and-colour>, created 2026-10-21 and pushed from this
+   directory. Auth uses the stored `git` credential for `gabriel-rivero` (token scopes `repo` +
+   `workflow`). The fork is re-rooted, so the repo is now the fork itself.
 3. **Target hardware floor.** "Runs on a 2015 laptop with Intel HD" vs "modern integrated GPU"?
    This sets the performance budget and the GPU fallback work.
 4. **Corpus sourcing.** Are you comfortable asking the PSP community for donated files, or do we
