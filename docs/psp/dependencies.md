@@ -44,6 +44,7 @@ staging clone is gone.
 | rustup + stable-msvc toolchain | `%USERPROFILE%\.rustup`, `.cargo`; rustc/cargo **1.99.1** | PhotoCraft needs ≥1.95, edition 2024 | `rustup self uninstall -y` |
 | VS 2022 Build Tools (VCTools workload, MSVC 14.44.35207) | `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools` | MSVC linker for the msvc host target; none was installed before | VS Installer → uninstall, or `winget uninstall Microsoft.VisualStudio.2022.BuildTools` |
 | PhotoCraft base | repo root (`Cargo.toml`, `crates/`, `apps/`) @ `38bc5e91` | fork base, now re-rooted (D5); `upstream` remote tracks storytold/photocraft | it *is* the repo |
+| VirtualBox 7.2.22 (`VBoxManage` in `C:\Program Files\Oracle\VirtualBox`) | installed 2026-10-21 via winget (`Oracle.VirtualBox`) | PSP 7 reference VM (`docs/psp/vm-plan.md`) | `winget uninstall Oracle.VirtualBox` |
 
 **Gotcha — Smart App Control blocks every locally built binary.** Default Windows 11 install had SAC **on** (`HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy\VerifiedAndReputablePolicyState = 1`). Symptom: build scripts die with `An Application Control policy has blocked this file. (os error 4551)` and CodeIntegrity event 3033/3077 naming `build-script-build.exe`. No exclusions exist; unsigned dev binaries cannot run while SAC enforces. Fixed by setting `VerifiedAndReputablePolicyState = 0` (elevated) — takes effect **after a reboot**. Turning SAC off is one-way: it cannot be re-enabled without resetting Windows. Also affects other local tooling (ComfyUI's embedded Python was already being blocked).
 

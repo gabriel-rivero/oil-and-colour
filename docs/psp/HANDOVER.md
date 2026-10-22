@@ -33,7 +33,7 @@ Project directory: `C:\Users\gabri\projects\paintshop-rs\`
 | Reference PDFs | `docs/psp/reference/` (3 specs + 2 manuals), gitignored |
 | Build status | **Unblocked and verified 2026-10-21 evening (after reboot)** -- see below |
 | GPU | NVIDIA RTX 4060 Ti, DX12 (wgpu), 7949 MB video memory, ~93 fps idle |
-| Virtualization | **SVM disabled in UEFI** (`Virtualization Enabled In Firmware: No`); VBS off, no hypervisor installed -- see `docs/psp/vm-plan.md` |
+| Virtualization | **SVM off in UEFI** (`Virtualization Enabled In Firmware: No`); VBS off. **VirtualBox 7.2.22 installed** 2026-10-21 and waiting: it reports `Processor supports HW virtualization: no` until the BIOS change. See `docs/psp/vm-plan.md` |
 
 **The blocker (resolved):** Smart App Control was **on** (`VerifiedAndReputablePolicyState = 1`).
 Every locally compiled binary was refused with `An Application Control policy has blocked this file.
@@ -154,6 +154,18 @@ Assumed / not yet verified:
       installed yet. Route B is QEMU with `-accel tcg` (no BIOS visit, slow). Same trip also
       produces the `.psp` corpus, dialog screenshots and window metrics; do not start drafting
       `psp_menu_catalog.rs` from the PDF seed.
+   5b. **Resume point (2026-10-21 late).** VirtualBox 7.2.22 is installed. Gabriel is enabling SVM
+      in UEFI; that reboot ends the session, so pick up here:
+      1. Confirm acceleration: `systeminfo` shows `Virtualization Enabled In Firmware: Yes`, and
+         `& 'C:\Program Files\Oracle\VirtualBox\VBoxManage.exe' list hostinfo` shows
+         `Processor supports HW virtualization: yes`. If still `no`, SVM did not take.
+      2. Drop the Windows 2000 and PSP 7.04 images into `docs/psp/reference/vm/` (gitignored) and
+         record name/size/sha256 in `docs/psp/reference/vm/IMAGES.md`.
+      3. Follow `docs/psp/vm-plan.md` sections 5-10: create the VM on D:, install the guest
+         (1024x768, 16-bit, Classic theme), snapshot `clean-install`, install PSP 7.04, snapshot
+         `psp7-installed`, then capture pass 1 (menu bar and top-level menus).
+      4. Transcribe as you go into `docs/psp/menu-tree.psp7.md`; that file, not the PDF seed, is
+         what `psp_menu_catalog.rs` gets generated from.
 6. Create `crates/psp-format` skeleton: signature/header parsing, block walker, tests from the
    spec, register in `xtask/src/layers.rs` as L0.
 7. Start corpus collection: post in the PSP community for donated `.psp` files with written
