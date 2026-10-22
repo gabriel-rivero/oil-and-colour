@@ -1,6 +1,6 @@
 # Handover
 
-Last updated: **2026-10-21** (evening, desktop).
+Last updated: **2026-10-21** (evening, desktop; after the SAC reboot).
 Read this first, then `VISION.md`, then `docs/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
@@ -31,26 +31,37 @@ Project directory: `C:\Users\gabri\projects\paintshop-rs\`
 | C++ linker | **VS 2022 Build Tools** 17.14.42, VCTools / MSVC 14.44.35207 -- installed 2026-10-21 |
 | PhotoCraft clone | `vendor/photocraft` @ `38bc5e916c4d0d8536d8d81f2a4d3f2950b4c749`, clean, 1,929 files |
 | Reference PDFs | `docs/reference/` (3 specs + 2 manuals), gitignored |
-| Build status | **Blocked, then fixed, pending reboot** -- see below |
+| Build status | **Unblocked and verified 2026-10-21 evening (after reboot)** -- see below |
+| GPU | NVIDIA RTX 4060 Ti, DX12 (wgpu), 7949 MB video memory, ~93 fps idle |
 
-**The blocker:** Smart App Control was **on** (`VerifiedAndReputablePolicyState = 1`). Every
-locally compiled binary was refused with `An Application Control policy has blocked this file.
+**The blocker (resolved):** Smart App Control was **on** (`VerifiedAndReputablePolicyState = 1`).
+Every locally compiled binary was refused with `An Application Control policy has blocked this file.
 (os error 4551)`; CodeIntegrity log 3033/3077 named `build-script-build.exe`. No exclusions exist.
 It was also blocking ComfyUI's embedded Python. Registry set to `0` with elevation on 2026-10-21;
 **a reboot is required before it stops enforcing**. This is one-way: SAC cannot be re-enabled
 without resetting Windows. Details: `docs/dependencies.md`, section "Windows desktop".
 
-After reboot, verify with:
+**After the reboot (verified):** `VerifiedAndReputablePolicyState = 0`. Then, on 2026-10-21 evening:
 
 ```powershell
 cd C:\Users\gabri\projects\paintshop-rs\vendor\photocraft
 $env:PATH="$env:USERPROFILE\.cargo\bin;$env:PATH"
-cargo check --workspace --all-targets
+cargo check --workspace --all-targets     # PASS, 3m 05s, no errors
+cargo build --release -p photocraft       # PASS, 10m 43s, exit 0
 ```
 
-If it still reports os error 4551, SAC did not take effect: check
-`(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy').VerifiedAndReputablePolicyState`
-(expect `0`) and reboot again.
+The GUI launched, the canvas works, and two baseline screenshots are committed in `baseline/`
+(`step0-default.png` welcome screen, `step0-canvas-stroke.png` a 1200x800 RGB doc with a painted
+stroke). Boot notes worth keeping:
+
+- **Never launch the app with a shell that closes its stderr.** It panics with
+  `failed printing to stderr: The pipe is being closed. (os error 232)` and the crash guard logs it
+  as an internal error. Use `Start-Process -RedirectStandardOutput/-RedirectStandardError`.
+- GPU picks **dx12**, not Vulkan: `gpuInfo.fallback` says "the previous start didn't finish on
+  vulkan (NVIDIA GeForce RTX 4060 Ti); using dx12". Harmless, but it is why the backend is DX12.
+- Drive it with `--control 7878 --control-token-file <file> --automation-read-root <dir>
+  --automation-write-root <dir>`. `ui.screenshot {"path":"baseline/x.png"}` writes relative to the
+  write root; `paint.stroke` and `engine.execute` work headlessly through the same channel.
 
 ### Server (`gabriel-server`, Intel N250, 4c/16 GB, no dGPU)
 
@@ -80,6 +91,11 @@ handover chain (server -> desktop).
 
 Verified:
 
+- Upstream builds and passes `cargo check` on Windows too (`--workspace --all-targets`, 3m 05s,
+  2026-10-21 evening, after the SAC reboot).
+- Upstream's release build of the desktop app succeeds on Windows (10m 43s), the window opens and
+  the canvas renders and paints (baseline screenshots in `baseline/`).
+- wgpu/DX12 runs on this desktop's RTX 4060 Ti at ~93 fps idle.
 - Upstream builds and passes `cargo check` on Linux.
 - Upstream's release build of engine + psd succeeds.
 - Our desktop toolchain is complete except for the SAC reboot.
@@ -89,19 +105,33 @@ Verified:
 
 Assumed / not yet verified:
 
-- That wgpu/DX12 runs on this desktop's GPU (no GUI launch yet).
-- The full `cargo test --workspace` suite on any machine (upstream says ~8,040 tests; slow).
+- The full `cargo test --workspace` suite on any machine (upstream says ~8,040 tests; slow). Now
+  running on the desktop, 2026-10-21 evening; result to be recorded here when it finishes.
 - That our planned `.psp` writer output opens in real PSP 7 (needs a VM).
 - Any performance number on this hardware.
 - The exact PSP 7 menu tree (extraction from the PSP 9 PDF is still TODO).
 
 ## 4. Next actions, in order
 
-1. **Reboot**. Re-run `cargo check --workspace --all-targets`; expect a clean pass (~5-10 min).
-2. `cargo run --release -p photocraft` -- confirm a window appears and the canvas works. Capture a
-   screenshot through the control channel (`docs/development.md` upstream, `--control`) as the
-   visual baseline before we change anything.
-3. `cargo test --workspace` -- record pass/fail and wall time in this file.
+1. ~~**Reboot.**~~ **Done 2026-10-21 evening.** `cargo check --workspace --all-targets` passed clean
+   in 3m 05s and `cargo build --release -p photocraft` in 10m 43s.
+2. ~~`cargo run --release -p photocraft` ... visual baseline~~ **Done.** Window opens, canvas
+   paints, baselines in `baseline/`. Two artefacts: launch detached (a closed stderr pipe makes it
+   panic) and note the dx12 fallback in `gpuInfo`.
+3. ~~`cargo test --workspace` -- record pass/fail and wall time~~ **Done 2026-10-21, with one
+   environment-specific failure.** 167 test binaries, **4,798 passed, 2 failed, 54 ignored**; test
+   build 9m 09s, execution ~3 min, total wall ~12 min. The 2 failures are in
+   `crates/gpu/tests/timing.rs` and they are **not our bug** (see next actions 3a).
+   3a. **Open upstream issue (optional but cheap):** `a_refresh_that_submits_several_times_is_one_measurement`
+      fails on this desktop because it assumes `wall - submit` is GPU time. With a 24 MB budget the
+      refresh evicts as it goes and submits 2 command buffers; measured here: `submit 18.3 ms`,
+      `waited wall 23.2 ms`, `summed gpu 1.5 ms`. The 4.9 ms gap is eviction/readback overhead that
+      is never GPU-timed, so the assertion `t.ms >= (wall - submit) * 0.6` (needs 2.94 ms) fails.
+      The sibling test `gpu_time_tracks_execution_not_submission` guards exactly this with an early
+      `wall < 3 * submit` skip; the batched test has no such guard. Fails deterministically on this
+      machine (3/3 runs), passes on slower GPUs where execution dominates.
+   3b. The second failure, `gpu_time_tracks_execution_not_submission`, is genuinely flaky (failed in
+      the workspace run, passed on every isolated re-run). Worth a note, not a blocker.
 4. Re-root the repo as a fork (D5): move `Cargo.toml`, `crates/`, `apps/`, etc. to
    `C:\Users\gabri\projects\paintshop-rs\`, add `upstream` remote, commit the current docs.
 5. Extract the PSP 9 menu tree from `docs/reference/psp9-user-guide.pdf` (no PDF text extractor is
@@ -127,6 +157,10 @@ Assumed / not yet verified:
   older copy -- the desktop is now ahead.
 - **Upstream is early alpha and moves daily.** Never build against `main` without pinning; the
   pinned `craft-libs` git revisions in `Cargo.toml` matter as much as the photocraft commit.
+- **`cargo test --workspace` is red on this desktop, by design of one test.** See next action 3a:
+  `photocraft-gpu`'s batched-timing test assumes CPU encode + GPU time == waited wall clock, which
+  stops holding when eviction readbacks dominate on a fast GPU. Do not treat that failure as a
+  signal about our changes; watch the other 4,798 tests.
 - **`cargo check` still needs the linker** (build scripts are executables). "No linker" does not
   look like a linker error on Windows; it looks like os error 4551 under SAC.
 - **The Corel PSP specs are copyrighted.** Keep them in `docs/reference/` (gitignored), cite
@@ -161,6 +195,7 @@ paintshop-rs/
   VISION.md                 why, who, what "nearly identical" means, naming/IP
   HANDOVER.md               this file
   .gitignore
+  baseline/                 pre-fork visual baseline screenshots (2026-10-21)
   docs/
     landscape.md            market + prior art + format ecosystem (2026-10-21)
     psp-features.md         feature inventory, status tags, priorities
