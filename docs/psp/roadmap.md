@@ -20,6 +20,10 @@ Status 2026-10-21 (late): Linux build verified on the server (check + release bu
 Windows verified after the Smart App Control reboot: check 3m05s, release app 10m43s, GUI + canvas
 confirmed, full test suite run. The fork is re-rooted and `upstream` is configured.
 
+Status 2026-10-22: firmware SVM enabled, so the host side of the PSP 7 reference VM is ready
+(`Virtualization Enabled In Firmware: Yes`; VirtualBox 7.2.22 boots accelerated guests). The VM is
+now gated only on obtaining the Windows 2000 / PSP 7.04 install media -- `docs/psp/vm-images.md`.
+
 ## M1 -- Identity: it looks and feels like PSP (2-3 weeks)
 
 - PSP menu catalog: full top-level tree and item labels (`psp_menu_catalog.rs`), every item
@@ -120,12 +124,13 @@ notes state exactly what is and is not at parity.
 4. ~~`cargo test --workspace`: record pass/fail and wall time~~ **Done: 4,798 pass / 2 known
    GPU-timing failures.**
 5. ~~Re-root as a fork (D5)~~ **Done: `upstream` remote, docs in `docs/psp/`, `vendor/` deleted.**
-6. Menu tree: the PSP 9 guide cannot supply it (see `HANDOVER.md` 5a). Candidates from its inline
-   references are in `docs/psp/psp9-menu-paths.md` (206 paths, non-authoritative). The real tree
-   needs a running PSP 7 in a VM. Meanwhile: `crates/psp-format` skeleton with the signature/header
-   parser and block walker, plus tests from the spec; no pixel decoding yet.
-7. Stand up `psp-format` skeleton with the signature/header parser and the block walker, plus
-   tests from the spec; no pixel decoding yet.
+6. **PSP 7 reference VM -- host unblocked 2026-10-22.** SVM is on and VirtualBox 7.2.22 is
+   accelerating guests, so the remaining gate is the install media: obtain Windows 2000 Pro SP4 and
+   PSP 7.04, record them in `docs/psp/vm-images.md`, then build the guest and run capture pass 1 per
+   `docs/psp/vm-plan.md` sections 5-10. The authoritative menu tree comes from there, not from the
+   PSP 9 PDF (`docs/psp/psp9-menu-paths.md` is a labelled non-authoritative seed).
+7. In parallel: stand up the `psp-format` skeleton with the signature/header parser and the block
+   walker, plus tests from the spec; no pixel decoding yet.
 8. Acquire corpus: ask the PSP community for donated `.psp` files (with written permission);
    generate fixtures from the spec meanwhile.
 9. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).

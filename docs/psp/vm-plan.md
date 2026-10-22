@@ -5,7 +5,9 @@ bars, palettes and file formats are observed rather than guessed. Everything we 
 clean-room (D-rules in `docs/psp/VISION.md`): we copy *labels, layout and behaviour*, never
 artwork, icons, palettes as assets, or code.
 
-Status 2026-10-21: **planned, not started.** Host is ready except for firmware virtualization.
+Status 2026-10-22: **host ready, guest not installed.** SVM is on and VirtualBox 7.2.22 boots VMs
+with hardware acceleration (verified with a throwaway headless VM). The remaining gate is the
+Windows 2000 / PSP 7.04 install media -- see `docs/psp/vm-images.md`.
 
 ---
 
@@ -19,23 +21,24 @@ Status 2026-10-21: **planned, not started.** Host is ready except for firmware v
 | Free disk | C: 510 GB, D: 641 GB | D: for images and disks. |
 | Smart App Control | off (2026-10-21) | Locally built binaries run. |
 | VBS / Device Guard | off | No hypervisor contention. |
-| **Firmware virtualization** | **`Virtualization Enabled In Firmware: No`** | **VirtualBox will not start.** |
-| Installed hypervisors | none | Install one (below). |
+| **Firmware virtualization** | **`Virtualization Enabled In Firmware: Yes`** (2026-10-22) | **VirtualBox runs with AMD-V.** |
+| Installed hypervisors | VirtualBox 7.2.22 (2026-10-21) | Route A chosen; QEMU is not needed. |
 
-`systeminfo` says `VM Monitor Mode Extensions: Yes` but `Virtualization Enabled In Firmware: No`,
-i.e. the CPU can do it and **SVM is disabled in UEFI**. WSL is not installed either, so nothing in
-Windows is holding the feature.
+The 2026-10-21 finding was `VM Monitor Mode Extensions: Yes` with `Virtualization Enabled In
+Firmware: No` -- the CPU could do it, SVM was disabled in UEFI. Gabriel enabled it on 2026-10-22;
+`VBoxManage list hostinfo` now reports `Processor supports HW virtualization: yes` (with nested
+paging and unrestricted guest), and a scratch headless VM booted and powered off cleanly, so AMD-V
+is live rather than merely reported.
 
 ---
 
 ## 2. Two routes
 
-### Route A: enable SVM, then VirtualBox (recommended)
+### Route A: enable SVM, then VirtualBox (recommended) -- **taken; steps 1-3 done**
 
-1. Reboot into UEFI/BIOS, enable **SVM Mode** (AMD-V) — usually under *Advanced → CPU Configuration*
-   or *Overclocking → Advanced CPU Settings*. Save and boot.
-2. Confirm in Windows: `systeminfo` now reports `Virtualization Enabled In Firmware: Yes`.
-3. `winget install Oracle.VirtualBox` (7.2.22 available here).
+1. ~~Reboot into UEFI/BIOS, enable **SVM Mode** (AMD-V)~~ **Done 2026-10-22.**
+2. ~~Confirm in Windows: `systeminfo` reports `Virtualization Enabled In Firmware: Yes`~~ **Done.**
+3. ~~`winget install Oracle.VirtualBox`~~ **Done 2026-10-21** (7.2.22).
 
 Fast path: near-native guest speed, snapshots, shared folders, easy screenshots from the host.
 Cost: one reboot and a BIOS visit.
@@ -89,7 +92,8 @@ docs/psp/reference/psp7-ui/       screenshots captured from the guest
 ```
 
 Verify the ISO opens and the installer runs before building anything on top of it. Record the file
-name, size and sha256 of each image in `docs/psp/reference/vm/IMAGES.md` so the setup is
+name, size and sha256 of each image in `docs/psp/vm-images.md` (committed; the image directory
+itself is gitignored, so a manifest stored inside it would never reach the repo) so the setup is
 reproducible and we can prove later which build the observations came from.
 
 ---
@@ -228,9 +232,10 @@ third-party artwork). Files from the PsP community need written permission (next
 
 ## 10. Start checklist
 
-- [ ] Choose Route A (SVM + VirtualBox) or B (QEMU/TCG).
-- [ ] Obtain the Windows 2000 and PSP 7.04 images; record name/size/sha256 in `vm/IMAGES.md`.
-- [ ] Install the hypervisor; confirm hardware accel (A) or accept TCG (B).
+- [x] Choose Route A (SVM + VirtualBox) or B (QEMU/TCG). -- **A**, 2026-10-21.
+- [ ] Obtain the Windows 2000 and PSP 7.04 images; record name/size/sha256 in `vm-images.md`.
+- [x] Install the hypervisor; confirm hardware accel (A) or accept TCG (B). -- VirtualBox 7.2.22,
+      AMD-V confirmed 2026-10-22 (scratch VM booted).
 - [ ] Install the guest: 1024×768, 16-bit, Classic theme.
 - [ ] Snapshot `clean-install`.
 - [ ] Install PSP 7.04; snapshot `psp7-installed`.
