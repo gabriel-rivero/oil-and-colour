@@ -7,21 +7,23 @@ file formats, same speed -- on Windows, macOS and Linux.
 > Oil & Colour -- a Paint Shop Pro-compatible editor, built on PhotoCraft.
 
 The name is the Victorian trade term for the pigment-and-oils shop (*oil and colour shop*,
-*oil and colourman*), which is what sold paint before "paint shop" existed. Internal repo name and
-directory stay `paintshop-rs` until the fork is re-rooted.
+*oil and colourman*), which is what sold paint before "paint shop" existed. The repository
+directory is still `paintshop-rs`; the product name is Oil & Colour.
 
 ## Status
 
-Pre-alpha. Documentation and fork-base verification.
+Pre-alpha. The fork is re-rooted; no PSP-specific code has been written yet.
 
 | What | State |
 |---|---|
-| Market / prior-art research | Done (`docs/landscape.md`) |
-| Fork base chosen | PhotoCraft, Apache-2.0, pinned at `38bc5e91` (`docs/decisions.md` D1/D4) |
+| Market / prior-art research | Done (`docs/psp/landscape.md`) |
+| Fork base chosen | PhotoCraft, Apache-2.0, pinned at `38bc5e91` (`docs/psp/decisions.md` D1/D4) |
+| Repo shape | Re-rooted fork: PhotoCraft at the root, our work in `crates/psp-*`, `psp/`, `docs/psp/` (D5) |
 | Build verified | Linux (gabriel-server): `cargo check --workspace --all-targets` and release build of engine+psd PASS |
-| Build verified | Windows (desktop): **pending** -- Smart App Control was blocking all locally built binaries; disabled, needs reboot (`HANDOVER.md`) |
-| GUI smoke test | Not yet run on either machine |
-| Feature inventory | First pass (`docs/psp-features.md`) |
+| Build verified | Windows (desktop): check PASS in 3m 05s, release app PASS in 10m 43s |
+| GUI smoke test | Done on Windows: window, canvas and painting work; baselines in `baseline/` |
+| Test suite | 4,798 passed, 54 ignored, 2 known environment-specific GPU-timing failures (`docs/psp/HANDOVER.md` 3a) |
+| Feature inventory | First pass (`docs/psp/psp-features.md`) |
 | Code changes | None yet -- we are still in the fork/reshape phase |
 
 ## Quick start (developer)
@@ -29,31 +31,34 @@ Pre-alpha. Documentation and fork-base verification.
 Prerequisites: Rust >= 1.95 (edition 2024), a C++ linker (MSVC Build Tools on Windows), git.
 
 ```bash
-# from this directory
-git clone https://github.com/storytold/photocraft.git vendor/photocraft   # already present here
-cd vendor/photocraft
+# from this directory (the repo *is* the fork)
 cargo check --workspace --all-targets
 cargo run --release -p photocraft        # desktop app (wgpu: DX12 on Windows, Vulkan on Linux)
-cargo test --workspace                   # ~8,040 tests, slow to compile
+cargo test --workspace                   # ~8,000 tests, slow to compile
+
+# keep the base current
+git fetch upstream && git merge upstream/main
 ```
 
 Windows notes: install rustup and "Build Tools for Visual Studio" with the C++ workload; see
-`docs/dependencies.md`. Smart App Control must be off or no locally built binary will run.
+`docs/psp/dependencies.md`. Smart App Control must be off or no locally built binary will run.
+Launch the desktop app detached (`Start-Process -RedirectStandardOutput ...`): a closed stderr pipe
+makes it panic.
 
 ## Docs
 
 | File | What it is |
 |---|---|
-| `VISION.md` | Why this project exists, who it is for, what "nearly identical" means, non-goals, naming/IP stance |
-| `HANDOVER.md` | Where the work stands right now, machine state, blockers, exact next steps |
-| `docs/landscape.md` | Market and prior-art research: PSP's status, demand evidence, competing projects, format/ecosystem map |
-| `docs/psp-features.md` | PSP feature inventory and parity plan (what exists in the base, what we adapt, what we build) |
-| `docs/architecture.md` | Fork architecture: crate map, engine/UI seam, new crates, rebase strategy |
-| `docs/roadmap.md` | Milestones v0.1 -> v1.0 with exit criteria and the immediate backlog |
-| `docs/decisions.md` | Decision log (ADRs) |
-| `docs/investigation.md` | Original 2026-10-21 investigation on the server (historical; superseded by `landscape.md` for market data) |
-| `docs/dependencies.md` | Everything installed on each machine, why, and how to remove it |
-| `docs/reference/` | Copyrighted reference PDFs (Corel/Jasc manuals and file-format specs). Local only, gitignored |
+| `docs/psp/VISION.md` | Why this project exists, who it is for, what "nearly identical" means, non-goals, naming/IP stance |
+| `docs/psp/HANDOVER.md` | Where the work stands right now, machine state, blockers, exact next steps |
+| `docs/psp/landscape.md` | Market and prior-art research: PSP's status, demand evidence, competing projects, format/ecosystem map |
+| `docs/psp/psp-features.md` | PSP feature inventory and parity plan (what exists in the base, what we adapt, what we build) |
+| `docs/psp/architecture.md` | Fork architecture: crate map, engine/UI seam, new crates, rebase strategy |
+| `docs/psp/roadmap.md` | Milestones v0.1 -> v1.0 with exit criteria and the immediate backlog |
+| `docs/psp/decisions.md` | Decision log (ADRs) |
+| `docs/psp/investigation.md` | Original 2026-10-21 investigation on the server (historical; superseded by `landscape.md` for market data) |
+| `docs/psp/dependencies.md` | Everything installed on each machine, why, and how to remove it |
+| `docs/psp/reference/` | Copyrighted reference PDFs (Corel/Jasc manuals and file-format specs). Local only, gitignored |
 
 ## Upstream base
 
@@ -62,7 +67,7 @@ PhotoCraft (storytold/photocraft): clean-room Photoshop reimplementation in pure
 compositor plus wgpu GPU compositor, CoW tiles, PSD/XCF/ORA/PDN/KRA support. We fork it for the
 engine, document model and test culture and replace the Photoshop identity with PSP's.
 
-See `docs/decisions.md` D1 for why, and D4 for how we track upstream.
+See `docs/psp/decisions.md` D1 for why, and D4 for how we track upstream.
 
 ## License
 
@@ -73,4 +78,4 @@ fork. We ship no Corel/Jasc code or assets -- only clean-room implementations fr
 ## Trademark
 
 "Paint Shop Pro", "PaintShop", "Jasc" and "Animation Shop" are trademarks of Corel/Alludo and are
-used here only descriptively, to state what this software is compatible with. See `VISION.md`.
+used here only descriptively, to state what this software is compatible with. See `docs/psp/VISION.md`.

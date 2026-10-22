@@ -1,9 +1,22 @@
-# Build output
+# Upstream (PhotoCraft) rules -- keep in sync with upstream/.gitignore on rebase
+*~
+plan/
+/target
 target/
-**/target/
+/dist
+/corpus
+/log
+/secrets
+/temp
+/book/output
+/craft-fonts
+*.log
+__pycache__/
+
+# -- Our additions below this line ------------------------------------------
 
 # Reference PDFs are copyrighted: local only, never committed
-docs/reference/*.pdf
+docs/psp/reference/*.pdf
 
 # Test corpora and sample images (licensing varies; keep out of the repo)
 corpus/
@@ -16,8 +29,10 @@ samples/
 *.jsl
 *.pfr
 
+# A staging clone, if someone makes one again (not part of the fork)
+vendor/
+
 # Local machine files
-*.log
 .env
 .DS_Store
 Thumbs.db
@@ -25,6 +40,3 @@ desktop.ini
 
 # Rust
 **/*.rs.bk
-
-# Staging clone of the fork base (re-clone or re-root per D5)
-vendor/
