@@ -1,0 +1,30 @@
+# Build output
+target/
+**/target/
+
+# Reference PDFs are copyrighted: local only, never committed
+docs/reference/*.pdf
+
+# Test corpora and sample images (licensing varies; keep out of the repo)
+corpus/
+samples/
+*.psp
+*.pspimage
+*.tub
+*.jbr
+*.pspbrush
+*.jsl
+*.pfr
+
+# Local machine files
+*.log
+.env
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Rust
+**/*.rs.bk
+
+# Staging clone of the fork base (re-clone or re-root per D5)
+vendor/

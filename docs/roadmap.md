@@ -1,0 +1,137 @@
+# Roadmap
+
+Estimates assume one developer plus agent assistance, part-time (~20 h/week). Treat them as
+ranges, not commitments. Every milestone has exit criteria; a milestone is done when the criteria
+are demonstrated, not when the code is written.
+
+## M0 -- Foundations (in progress)
+
+Exit criteria:
+
+- [ ] Fork builds and runs on Windows, macOS and Linux from a clean checkout.
+- [ ] `cargo test --workspace` green on at least one machine.
+- [ ] Repo re-rooted as a fork (decision D5), upstream remote configured.
+- [ ] Doc set in place (`VISION.md`, `HANDOVER.md`, `docs/*`).
+- [ ] Control channel screenshot of the unmodified app captured as a baseline.
+
+Status 2026-10-21: Linux build verified on the server (check + release build of engine/psd).
+Windows blocked on Smart App Control until reboot. GUI not yet launched anywhere.
+
+## M1 -- Identity: it looks and feels like PSP (2-3 weeks)
+
+- PSP menu catalog: full top-level tree and item labels (`psp_menu_catalog.rs`), every item
+  either wired or visibly disabled with a reason.
+- PSP top-level menus replace Photoshop's; shortcuts remapped to PSP defaults.
+- Theme: classic grey chrome, tool palette left, colour palette bottom, layers right, tool options
+  panel; egui_dock presets.
+- Branding sweep: remove Photoshop/Adobe strings from user-facing text; window title, About,
+  settings directory, file associations.
+- Splash screen and app icon (our own art).
+
+Exit: a PSP 7 screenshot and ours side by side are recognisably the same application; every menu
+item dispatches (or is disabled with a tooltip "not yet implemented").
+
+## M2 -- Open the archive: `.psp` read (3-4 weeks)
+
+- `psp-format` crate: header, blocks, palette, layers, masks, alpha, RLE + LZ77 + raw.
+- Corpus: 30+ real files across PSP 5-9 (donated or generated in a VM), plus synthetic fixtures.
+- Open `.psp` from File > Open and the CLI; composite + layer list correct in the UI.
+- Round-trip test against our own writer once it exists.
+
+Exit: a real PSP 7 file with layers/masks opens with correct pixels (compared against a reference
+render), no panic on truncated/fuzzed input, and the crate passes `cargo xtask layers`.
+
+## M3 -- Save like it is 2001: `.psp` write (2-3 weeks)
+
+- Spec-compliant PSP 5-7 writer: composite + layers, raw and RLE first, LZ77 if needed.
+- Verify the output opens in real PSP 7 (VM/Wine) and in GIMP's PSP plug-in.
+- Save/Save As/Save a Copy behave like PSP; unknown-block preservation policy documented.
+
+Exit: create in our app -> save -> open in PSP 7 -> save -> reopen in our app, pixels and layer
+structure intact.
+
+## M4 -- The two killer features (2-3 weeks)
+
+- **Browser**: folder tree + thumbnail grid, background scan, cache, open/rename/delete/info.
+- **Workspaces**: save/load layout *and* open documents (paths, zoom, scroll, active), recovery
+  policy for unsaved docs, default workspaces.
+- Recent images list, drag-and-drop into the canvas.
+
+Exit: an editing session of 10 images can be saved, closed, reopened next day, and continues where
+it left off; Browser opens a 2,000-image folder without blocking the UI.
+
+## M5 -- PSP tools and palettes (3-4 weeks)
+
+- Stroke/fill styles (solid/gradient/texture/null) with per-tool locking.
+- Picture Tubes: `.tub` reader + tube tool (place, step, scale, rotate, selection).
+- Tool Options semantics: per-tool settings, lock, reset.
+- Picture frames (`.pfr`), custom brushes (`.jbr`/`.pspbrush`), palettes (`.pal`), gradients.
+- Overview window, histogram palette, rulers/grid/guides/snap.
+
+Exit: a PSP user can do a tube-based banner and a framed photo without touching a menu we have not
+implemented.
+
+## M6 -- Adjust and Effects (6-8 weeks, parallelisable)
+
+- Adjust menu: one-step fix, automatic colour/contrast/saturation, fade correction, fill flash,
+  backlight, clarify, red-eye, JPEG artifact removal, moire removal, scratch removal, curves,
+  levels, HSL, channel mixer.
+- Effects: start with Drop Shadow, Buttonize, Inner/Outer Bevel, Emboss, Kaleidoscope, Ripple,
+  Twirl, Wave, Weave, Gaussian/Motion/Radial blur, Unsharp Mask, Add Noise, Despeckle.
+- Each effect: CPU oracle implementation + GPU shader where it pays, golden tests, live preview
+  dialog with PSP parameter names and ranges.
+- Enhance Photo family grouped exactly as PSP groups it.
+
+Exit: 25+ effects/adjustments at parity, each with oracle tests and a screenshot in the docs; a
+24 MP blur stays inside budget.
+
+## M7 -- Output and wizards (3 weeks)
+
+- JPEG Optimizer, GIF Optimizer (palette, dither, transparency, size estimate), PNG options.
+- Image Slicer + HTML export; batch conversion with presets; print.
+- Autosave and crash recovery verified end-to-end.
+
+Exit: a user can produce a web-ready GIF/JPEG and a sliced table without leaving the app; killing
+the process mid-edit loses at most the autosave interval.
+
+## M8 -- v1.0 hardening (4 weeks)
+
+- Full parity sweep against the PSP 9 manual; everything missing is documented in
+  `docs/gaps.md` with a reason.
+- Localisation scaffolding (at least en + es; PSP had many localisations).
+- Installers: Windows signed, macOS notarized, Flatpak/AppImage; auto-update policy.
+- Performance budgets measured and recorded; accessibility pass (keyboard-only operation).
+- Security review of file parsers; fuzz corpus archived.
+- Migration guide: "your PSP habits, mapped"; sample workspaces and tubes shipped with permission
+  or made from scratch.
+
+Exit: a PSP 7 user can install on a clean machine and complete a week of normal work; the release
+notes state exactly what is and is not at parity.
+
+## Immediate backlog (next session, in order)
+
+1. Reboot; confirm Smart App Control no longer blocks builds (`build-script-build.exe` runs).
+2. `cargo check --workspace --all-targets` on Windows; fix any MSVC-only breakage.
+3. `cargo run --release -p photocraft`: confirm wgpu/DX12 on this GPU; screenshot via the control
+   channel as the visual baseline.
+4. `cargo test --workspace`: record pass/fail and wall time; file anything red.
+5. Re-root as a fork (D5): `upstream` remote, our docs moved to `docs/psp/`, first commit.
+6. Extract the PSP 9 menu tree from `docs/reference/psp9-user-guide.pdf` (install a PDF text
+   extractor) into a machine-readable list -> first draft of `psp_menu_catalog.rs`.
+7. Stand up `psp-format` skeleton with the signature/header parser and the block walker, plus
+   tests from the spec; no pixel decoding yet.
+8. Acquire corpus: ask the PSP community for donated `.psp` files (with written permission);
+   generate fixtures from the spec meanwhile.
+9. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).
+10. Set up CI (GitHub Actions: check, layers, tests, wasm, snapshots) on the fork.
+
+## Risks and mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Upstream API churn (early alpha) | Constant rebase pain | Pin commit; keep our diff namespaced; send fixes upstream |
+| PSP format edge cases (old files, exotic blocks) | Users cannot open their archive | Reader-first, skip unknown blocks, real corpus early, fuzz |
+| Trademark objection to the name | Rebrand late = expensive | Decide name with a search before any public release |
+| Scope creep into "Photoshop parity" | Never ships | PSP 7 is the spec; non-goals are explicit in VISION.md |
+| Single-maintainer burnout | Project dies | Documentation-first, agent-assisted workflow, milestones small enough to finish |
+| Effects quality vs PSP | "Not the same" complaints | Oracle tests against PSP output on reference images; publish comparisons |
