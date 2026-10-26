@@ -17,7 +17,13 @@ is 952x727 because that is the framebuffer size.
 | A | No document open, Tip of the Day dismissed | `menu-00-bar.png`, `menu-01-file-nodoc.png` |
 | B | 300x300 image, 16.7M colours (24 bit), transparent, one layer (`Image2`) | `menu-00-bar-with-doc.png`, `menu-01..12-*.png` |
 | C | Same, submenus opened | `menu-XX-*-<flyout>.png` |
+| C2 | Same document with everything selected (marching ants) | `menu-00-bar-with-selection.png`, `menu-01..12-*-selection.png` |
 | D | Dialogs | `dialog-new-image.png`, `dialog-about.png` |
+
+Pass C2 exists because PSP greys items differently depending on whether a selection
+is active: with a full selection, Image > Crop To Selection goes from greyed to
+enabled, and Selections gains Cut/Copy-adjacent entries. Compare B and C2 per menu to
+derive an `enabled` predicate instead of guessing one.
 
 ## Naming
 
@@ -34,7 +40,6 @@ dialog-<name>.png               a dialog
 
 ## What is not captured yet
 
-- The 3.0 pass (selection active) for every menu.
 - Tool Options palettes for every tool; toolbar customisation; palette menus.
 - Dialog interiors beyond New and About (Preferences, Image Size, Resize,
   Canvas Size, Colour Depth, Adjust/*, Effects/*, Layers/*, Selection/*).

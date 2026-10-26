@@ -410,6 +410,14 @@ What the first pass taught:
   verified by decoding the PNG and measuring the white fraction of the flyout region; failures are
   retried with slower timing (this is what `capture-flyout.ps1` does). A short flyout has a small
   white fraction, so the threshold is per-capture, not absolute.
+- **The guest keyboard layout is Spanish, so scancodes do not type US characters.** A raw scancode or
+  a `keyboardputstring` backslash becomes another glyph, and a save dialog silently accepted
+  `C:\corpus'rgb-300` instead of `C:\corpus\rgb-300`. Type file names without punctuation (plain
+  letters and digits, into My Documents) and move files out by other means; do not try to fight the
+  layout.
+- The guest account is called **`Windows XP VBOX`** (seen at the cmd prompt). `guestcontrol` still
+  fails for every password we tried, so use `screenshotpng` + scancodes, or power the VM off and read
+  files out of the VDI with 7-Zip.
 - **The Tip of the Day dialog does not take keyboard focus** while the main window does: Space,
   Enter and Escape do nothing to it. Opening the File menu (Alt+F, or F10 then Down) dismisses it.
   That is also how `Show tips on startup` was left unchecked in the snapshot state.
@@ -417,10 +425,16 @@ What the first pass taught:
 ### 12.4 What is captured and what is next
 
 Captured: menu bar with and without a document (all twelve menus appear only once a document
-exists), every top-level menu, and every first-level flyout, plus the New Image and About dialogs.
-Index and pass definitions: `docs/psp/psp7-ui-index.md`.
+exists), every top-level menu, every first-level flyout, the New Image and About dialogs, and a
+second pass with everything selected (PSP greys items differently: Image > Crop To Selection is
+enabled only with a selection). Index and pass definitions: `docs/psp/psp7-ui-index.md`.
 
-Next (in order): transcribe into `docs/psp/menu-tree.psp7.md` (in progress); the same pass with a
-selection active; tool options per tool; palettes and their menus; the dialogs listed in section
-6.4; window metrics from these captures; and the corpus of `.psp`/`.tub`/`.jbr` files saved by this
-guest (section 8).
+Corpus: one file has been saved *by PSP 7 in the guest* as `rgbtest` (300x300, 16.7M colours,
+transparent, one layer) in the guest's My Documents. It has not been extracted yet -- the cleanest
+routes are a shared folder (needs the VM powered off to add it) or reading the VDI with 7-Zip after
+a shutdown; `guestcontrol` needs the account password, which we do not have.
+
+Next (in order): transcribe into `docs/psp/menu-tree.psp7.md` (in progress); tool options per tool;
+palettes and their menus; the dialogs listed in section 6.4; window metrics from these captures; and
+the wider `.psp`/`.tub`/`.jbr` corpus (section 8), including saving the same document in each colour
+depth and each compression so the reader can be checked against real files.
