@@ -28,8 +28,10 @@ before being powered off mid-wizard -- resume per `docs/psp/vm-plan.md` section 
 Status 2026-10-25: the reference guest is **Windows XP with Jasc Paint Shop Pro 7.04 installed**
 (D14; the Windows 2000 install loops in its GUI phase and was abandoned). Snapshot `psp7-installed`
 exists, the first capture pass is complete -- 12 menus plus every first-level flyout, the New Image
-and About dialogs -- and `crates/psp-format` (signature, header, block walker, typed block prefixes)
-is in the tree with tests. The menu tree is being transcribed into `docs/psp/menu-tree.psp7.md`.
+and About dialogs, and a selection-active pass -- and `docs/psp/menu-tree.psp7.md` transcribes all
+of it (153 items, 32 separators). `crates/psp-format` (signature, header, block walker, typed block
+prefixes) is in the tree with tests. Two `.psp` files written by PSP itself are waiting to be
+extracted as the parser's first real-file oracle.
 
 ## M1 -- Identity: it looks and feels like PSP (2-3 weeks)
 
@@ -142,10 +144,13 @@ notes state exactly what is and is not at parity.
    registered in `xtask/src/layers.rs`): 32-byte signature + 36-byte header for format versions
    3-7, the `~BK` block walker with the legacy 3.0 header, typed prefixes for image attributes,
    composite/JPEG info and layer info; 47 tests, clippy/layers/wasm green. No pixel decoding yet.
-8. **Transcribe the menu tree** into `docs/psp/menu-tree.psp7.md` from the capture pass, then
-   generate `crates/ui-egui/src/psp_menu_catalog.rs` from it (in progress 2026-10-25).
+8. ~~Transcribe the menu tree~~ **Done 2026-10-25**: `docs/psp/menu-tree.psp7.md` (12 menus, 153
+   items, 32 separators, flyouts inlined, enabled states measured). Next: generate
+   `crates/ui-egui/src/psp_menu_catalog.rs` from it, with a test that keeps the two in agreement.
 9. Acquire corpus: files saved by the guest itself are ours; ask the PSP community for donated
-   `.psp` files (with written permission) for anything from other machines.
+   `.psp` files (with written permission) for anything from other machines. Two files have been
+   saved by PSP 7 in the guest and still need extracting (blocked on the guest password, see
+   `HANDOVER.md` 6.7).
 10. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).
 11. Set up CI (GitHub Actions: check, layers, tests, wasm, snapshots) on the fork.
 

@@ -1,5 +1,9 @@
 # PSP 9 menu paths: candidates extracted from the user guide
 
+> **Superseded 2026-10-25.** The authoritative PSP 7.04 menu tree now exists, observed from the
+> running application: `docs/psp/menu-tree.psp7.md`. Keep this file only as the record of what the
+> PDF could and could not tell us -- do not generate anything from it.
+
 **Not authoritative.** Machine-extracted on 2026-10-21 from inline \Menu > Item\ mentions in
 \docs/psp/reference/psp9-user-guide.pdf\ (901,698 bytes of text, 19,534 lines). The manual documents
 features, not the menu tree: it has no menu-reference chapter and no shortcut appendix, so this is

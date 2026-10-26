@@ -12,7 +12,8 @@ directory is still `paintshop-rs`; the product name is Oil & Colour.
 
 ## Status
 
-Pre-alpha. The fork is re-rooted; no PSP-specific code has been written yet.
+Pre-alpha. The fork is re-rooted, the reference application runs in a VM we can drive, and the first
+crate is in the tree.
 
 | What | State |
 |---|---|
@@ -24,7 +25,9 @@ Pre-alpha. The fork is re-rooted; no PSP-specific code has been written yet.
 | GUI smoke test | Done on Windows: window, canvas and painting work; baselines in `baseline/` |
 | Test suite | 4,798 passed, 54 ignored, 2 known environment-specific GPU-timing failures (`docs/psp/HANDOVER.md` 3a) |
 | Feature inventory | First pass (`docs/psp/psp-features.md`) |
-| Code changes | None yet -- we are still in the fork/reshape phase |
+| Reference application | **PSP 7.04 running in a Windows XP VirtualBox guest**, snapshot `psp7-installed`, driven from the host (`docs/psp/vm-plan.md` section 12) |
+| Menu tree | **Captured and transcribed** from the real application: 12 menus, 153 items (`docs/psp/menu-tree.psp7.md`) |
+| Code so far | `crates/psp-format`: `.psp` signature, header and block walker, 47 tests (`crates/psp-format/README.md`) |
 
 ## Quick start (developer)
 

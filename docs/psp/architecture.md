@@ -87,6 +87,9 @@ scriptable. No UI-only features.
 
 1. **Reader first.** Parse the 32-byte signature, then `~BK` blocks in order; unknown blocks are
    skipped by length (the spec requires this, which also makes newer files partially readable).
+   *Implemented (2026-10-25): signature, 36-byte header for format versions 3–7, the block walker
+   including the legacy format-3.0 header, and typed prefixes for image attributes, composite, JPEG
+   and layer information. No channel decoding yet; see `crates/psp-format/README.md`.*
 2. **Layered decode.** General Image Attributes -> palette -> Layer Bank -> per-layer image data
    (raw / RLE / LZ77) -> masks, alpha channels, selection.
 3. **Writer second.** Minimal, spec-compliant PSP 5-7 output: single composite + layers, raw or

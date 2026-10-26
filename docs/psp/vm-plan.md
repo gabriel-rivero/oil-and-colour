@@ -427,14 +427,15 @@ What the first pass taught:
 Captured: menu bar with and without a document (all twelve menus appear only once a document
 exists), every top-level menu, every first-level flyout, the New Image and About dialogs, and a
 second pass with everything selected (PSP greys items differently: Image > Crop To Selection is
-enabled only with a selection). Index and pass definitions: `docs/psp/psp7-ui-index.md`.
+enabled only with a selection). All of it is transcribed in `docs/psp/menu-tree.psp7.md`; the capture
+index and pass definitions are in `docs/psp/psp7-ui-index.md`.
 
 Corpus: one file has been saved *by PSP 7 in the guest* as `rgbtest` (300x300, 16.7M colours,
 transparent, one layer) in the guest's My Documents. It has not been extracted yet -- the cleanest
 routes are a shared folder (needs the VM powered off to add it) or reading the VDI with 7-Zip after
 a shutdown; `guestcontrol` needs the account password, which we do not have.
 
-Next (in order): transcribe into `docs/psp/menu-tree.psp7.md` (in progress); tool options per tool;
-palettes and their menus; the dialogs listed in section 6.4; window metrics from these captures; and
-the wider `.psp`/`.tub`/`.jbr` corpus (section 8), including saving the same document in each colour
-depth and each compression so the reader can be checked against real files.
+Next (in order): tool options per tool; palettes and their menus; the dialogs listed in section 6.4;
+window metrics from these captures; and the wider `.psp`/`.tub`/`.jbr` corpus (section 8), including
+saving the same document in each colour depth and each compression so the reader can be checked
+against real files. The ordering for the next session is kept in `HANDOVER.md` section 4.

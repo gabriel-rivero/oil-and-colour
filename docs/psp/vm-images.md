@@ -35,3 +35,18 @@ SHA-1s match the values published in the items, so the ISOs are intact.
 - Verify an image boots and its installer runs before building anything on top of it.
 - When an image is replaced or removed, update its row here in the same change -- a stale hash is
   worse than none.
+
+## The Windows XP guest (added 2026-10-25)
+
+The live reference guest is `Windows XP` (D14), and its install media were **not recorded**: the
+machine was set up outside this workflow, so the XP CD image it came from is unknown. What is known:
+
+| Item | Value |
+|---|---|
+| Guest | Windows XP Professional SP3, Spanish UI (`guestproperty`: `OS/Product`, `OS/ServicePack`) |
+| Guest Additions | 6.1.10 r138449 (older than the 7.2.22 host, working) |
+| VM disk | `C:\Users\gabri\VirtualBox VMs\Windows XP\Windows XP-disk001.vdi`, 10 GB |
+| CD currently attached | `VBoxGuestAdditions.iso`-style 60 MB image (`sha256 62A0c671...`) |
+| PSP | `PSP704_AE.iso`, row above -- the only media that matters for our work |
+
+Do not fabricate a hash for the XP image: if the guest is ever rebuilt, record the real media then.

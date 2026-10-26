@@ -1,13 +1,14 @@
 # Handover
 
-Last updated: **2026-10-25** (PSP 7.04 running in a Windows XP guest; first capture pass done;
-`psp-format` crate landed).
+Last updated: **2026-10-25** (end of day: PSP 7.04 running in a Windows XP guest, the whole menu tree
+captured and transcribed, `psp-format` crate landed). Next session starts at section 4.
 Read this first, then `docs/psp/VISION.md`, then `docs/psp/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
 
-Phase: **end of investigation, first code in the tree.** The reference application now runs in a
-VM we can drive from the host, and the first crate exists.
+Phase: **end of investigation, first code in the tree, reference app captured.** The reference
+application runs in a VM we can drive from the host, its menu tree is written down, and the first
+crate parses the container format.
 
 Decided (see `docs/psp/decisions.md`):
 
@@ -22,16 +23,21 @@ Decided (see `docs/psp/decisions.md`):
 - **Reference guest is Windows XP, not Windows 2000** (D14, 2026-10-25); PSP 7.04 is installed
   there and snapshot `psp7-installed` exists.
 
-Done since the last handover (2026-10-25):
+Done on 2026-10-25 (all committed):
 
 - `crates/psp-format` -- standalone L0 crate: signature, file header (format versions 3-7), the
   `~BK` block walker, typed prefixes for image attributes / composite / JPEG / layer info.
-  47 tests; `clippy -D warnings`, `cargo xtask layers` and the wasm check pass. No pixels yet.
+  47 tests; `clippy -D warnings`, `cargo xtask layers` and the wasm check pass. No pixel decoding.
 - Jasc Paint Shop Pro 7.04 installed in a Windows XP VirtualBox guest, driven entirely from the
-  host; the first capture pass (menus + every first-level flyout + New Image and About) is done and
-  the index is committed at `docs/psp/psp7-ui-index.md`.
-- Host-side capture tooling committed in `docs/psp/vm-tools/` (`vm-keys.ps1`,
-  `capture-flyout.ps1`) with the lessons that made it work written up in `vm-plan.md` section 12.3.
+  host; snapshot `psp7-installed`; capture index at `docs/psp/psp7-ui-index.md`.
+- **`docs/psp/menu-tree.psp7.md`: the observed menu tree.** 12 menus, 153 items, 32 separators,
+  every first-level flyout inlined, plus a selection-active pass. Enabled states were measured by
+  pixel colour. Gaps are declared in the file (File > Import flyouts, Export > Plug-in Export,
+  Objects > Distribute/Make Same Size, Effects > Plug-in Filters).
+- Host-side capture tooling committed in `docs/psp/vm-tools/` (`vm-keys.ps1`, `capture-flyout.ps1`),
+  with the lessons that made it work in `vm-plan.md` section 12.3.
+- Two `.psp` files **saved by PSP itself** in the guest (`rgbtest` in My Documents,
+  `C:\corpus'rgb-300`) -- **not extracted yet**, so the parser has still never seen a real file.
 
 ## 2. Machine state
 
@@ -156,10 +162,42 @@ Assumed / not yet verified:
 - Any performance number on this hardware.
 - Whether PSP 7 saves in streamed/compressed forms our planned writer must reproduce for
   byte-compatibility (the guest can answer this).
-- The selection-active enabled states of menu items (captured only without and with a plain
-  document so far).
+- How PSP enables items under *partial* selections and exotic modes (16-bit, greyscale, palette):
+  captured for "no document", "document" and "everything selected" only.
 
 ## 4. Next actions, in order
+
+**Tomorrow, in this order.** (History below is kept for the record.)
+
+1. **Unblock the corpus.** Two `.psp` files written by PSP 7 are sitting in the guest
+   (`My Documents\rgbtest.psp`, `C:\corpus'rgb-300.psp`). Get them out, either:
+   - with the guest account's password for `Windows XP VBOX` -- then
+     `VBoxManage guestcontrol "Windows XP" copyfrom <guest> <host>`, which also unlocks scripted
+     dialog capture; or
+   - by powering the guest off, adding the shared folder
+     (`VBoxManage sharedfolder add "Windows XP" --name paintshop-ref --hostpath ... --automount`)
+     and/or reading the VDI with 7-Zip (`7z x "Windows XP-disk001.vdi" -so "<path>"`).
+   Then run both files through `crates/psp-format` (a small test that parses them from
+   `corpus/` or `tests/`), and fix whatever the real files disagree with. **This is the first time
+   the parser meets a file PSP actually wrote** -- expect surprises, especially about block lengths
+   and the layer bank.
+2. **Generate the corpus matrix** in the guest while it is open: the same small document saved as
+   16-bit, greyscale, 256/16-colour palette, with 2+ layers, a layer mask, an alpha channel, a saved
+   selection, text, and a picture tube. Name them plainly (letters/digits only -- the guest keyboard
+   is Spanish and punctuation becomes the wrong glyph), then extract as in step 1.
+3. **Capture pass 3 and 4** on the same VM: Tool Options for every tool, the palette menus
+   (Layers/Channels/History/Overview...), and the dialogs (`File > Preferences` has eight entries;
+   then Image Size, Resize, Canvas Size, colour depth, Adjust/*, a few Effects dialogs).
+4. **Window metrics**: measure menu font/height, palette title bars, toolbar buttons, palette
+   widths from the existing captures (pixel measurement, not new screenshots) and append a
+   "Metrics" section to `docs/psp/menu-tree.psp7.md`.
+5. **Generate `crates/ui-egui/src/psp_menu_catalog.rs`** from the transcribed tree: exact ids for
+   items that map to an upstream command, `psp.*` stubs returning "unsupported" for the rest, and a
+   test that the file and `menu-tree.psp7.md` agree (same order, same labels).
+6. Then the roadmap's M1 work proper: replace Photoshop's menus with PSP's, remap shortcuts, theme.
+
+<details>
+<summary>History: the 2026-10-21/22 actions (all done or superseded)</summary>
 
 1. ~~**Reboot.**~~ **Done 2026-10-21 evening.** `cargo check --workspace --all-targets` passed clean
    in 3m 05s and `cargo build --release -p photocraft` in 10m 43s.
@@ -225,6 +263,8 @@ Assumed / not yet verified:
    a share disk or by attaching the VDI offline. Files made in our own VM are ours to keep; ask the
    community only for files from other machines (with written permission).
 9. Set up CI on the fork (check, layers, tests, wasm, snapshot) once a remote exists.
+
+</details>
 
 ## 5. Gotchas learned the hard way
 
@@ -311,6 +351,11 @@ Assumed / not yet verified:
    rendering, our own icons.)
 6. **Time budget.** Part-time solo (roadmap estimates assume ~20 h/week), or is this meant to be
    an agent-driven sprint?
+7. **The `Windows XP` guest's password.** The account is `Windows XP VBOX`; `guestcontrol` rejects
+   every password tried, so file copy and scripted runs are unavailable and everything is driven by
+   scancodes and screenshots. Either give the password (or add a dedicated account we may use) or
+   accept that corpus files are extracted by powering the VM off and reading the VDI with 7-Zip.
+   This is the only thing blocking step 1 of section 4.
 
 ## 7. File map
 
