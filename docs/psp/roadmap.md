@@ -25,6 +25,12 @@ Status 2026-10-22: firmware SVM enabled, so the host side of the PSP 7 reference
 images were fetched and hash-verified, the VM exists, and Windows 2000 got through text-mode setup
 before being powered off mid-wizard -- resume per `docs/psp/vm-plan.md` section 11.4.
 
+Status 2026-10-25: the reference guest is **Windows XP with Jasc Paint Shop Pro 7.04 installed**
+(D14; the Windows 2000 install loops in its GUI phase and was abandoned). Snapshot `psp7-installed`
+exists, the first capture pass is complete -- 12 menus plus every first-level flyout, the New Image
+and About dialogs -- and `crates/psp-format` (signature, header, block walker, typed block prefixes)
+is in the tree with tests. The menu tree is being transcribed into `docs/psp/menu-tree.psp7.md`.
+
 ## M1 -- Identity: it looks and feels like PSP (2-3 weeks)
 
 - PSP menu catalog: full top-level tree and item labels (`psp_menu_catalog.rs`), every item
@@ -125,17 +131,23 @@ notes state exactly what is and is not at parity.
 4. ~~`cargo test --workspace`: record pass/fail and wall time~~ **Done: 4,798 pass / 2 known
    GPU-timing failures.**
 5. ~~Re-root as a fork (D5)~~ **Done: `upstream` remote, docs in `docs/psp/`, `vendor/` deleted.**
-6. **PSP 7 reference VM -- in progress 2026-10-22.** SVM is on, media are fetched and verified, the
-   VM (`psp7-win2000`) exists and Windows 2000 is mid-install (GUI wizard unfinished; nothing
-   corrupted). Resume at `docs/psp/vm-plan.md` section 11.4, finish the guest, snapshot
-   `clean-install`, install PSP 7.04, then run capture pass 1. The authoritative menu tree comes
-   from there, not from the PSP 9 PDF (`docs/psp/psp9-menu-paths.md` is a labelled seed).
-7. In parallel: stand up the `psp-format` skeleton with the signature/header parser and the block
-   walker, plus tests from the spec; no pixel decoding yet.
-8. Acquire corpus: ask the PSP community for donated `.psp` files (with written permission);
-   generate fixtures from the spec meanwhile.
-9. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).
-10. Set up CI (GitHub Actions: check, layers, tests, wasm, snapshots) on the fork.
+6. **PSP 7 reference VM -- done 2026-10-25, on Windows XP.** The Windows 2000 guest never finished
+   its GUI phase (it loops; `docs/psp/vm-plan.md` section 12.1), so the reference machine is the
+   `Windows XP` VM: PSP 7.04 installed from `PSP704_AE.iso`, snapshot `psp7-installed`, driven from
+   the host by `docs/psp/vm-tools/`. Capture pass 1 is complete (menu bar with and without a
+   document, all 12 menus, every first-level flyout, New Image and About); index in
+   `docs/psp/psp7-ui-index.md`. Still to do on the same VM: the selection pass, tool options,
+   palettes, dialogs, window metrics, and the `.psp` corpus.
+7. ~~Stand up the `psp-format` skeleton~~ **Done 2026-10-25.** `crates/psp-format` (standalone L0,
+   registered in `xtask/src/layers.rs`): 32-byte signature + 36-byte header for format versions
+   3-7, the `~BK` block walker with the legacy 3.0 header, typed prefixes for image attributes,
+   composite/JPEG info and layer info; 47 tests, clippy/layers/wasm green. No pixel decoding yet.
+8. **Transcribe the menu tree** into `docs/psp/menu-tree.psp7.md` from the capture pass, then
+   generate `crates/ui-egui/src/psp_menu_catalog.rs` from it (in progress 2026-10-25).
+9. Acquire corpus: files saved by the guest itself are ours; ask the PSP community for donated
+   `.psp` files (with written permission) for anything from other machines.
+10. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).
+11. Set up CI (GitHub Actions: check, layers, tests, wasm, snapshots) on the fork.
 
 ## Risks and mitigations
 

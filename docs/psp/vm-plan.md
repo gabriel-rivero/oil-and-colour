@@ -5,6 +5,11 @@ bars, palettes and file formats are observed rather than guessed. Everything we 
 clean-room (D-rules in `docs/psp/VISION.md`): we copy *labels, layout and behaviour*, never
 artwork, icons, palettes as assets, or code.
 
+Status 2026-10-25: **the reference guest is Windows XP, not Windows 2000**, and PSP 7.04 is
+installed in it (`psp7-installed` snapshot) with the first menu capture pass done -- see section 12.
+The Windows 2000 attempt described in section 11 got through setup but its GUI phase loops instead
+of finishing; it is kept only as a record of what not to do.
+
 Status 2026-10-22: **host ready, guest installing.** SVM is on and VirtualBox 7.2.22 boots VMs
 with hardware acceleration (verified with a throwaway headless VM). The VM is created by
 `docs/psp/vm-setup.ps1` (idempotent: `-AttachPspIso` for the PSP CD, `-CreateShareDisk` for the
@@ -258,13 +263,16 @@ third-party artwork). Files from the PsP community need written permission (next
       -- both fetched 2026-10-22, hashes verified against the items.
 - [x] Install the hypervisor; confirm hardware accel (A) or accept TCG (B). -- VirtualBox 7.2.22,
       AMD-V confirmed 2026-10-22 (scratch VM booted).
-- [ ] Install the guest: 1024x768, 16-bit, Classic theme. -- **in progress 2026-10-22**: text mode
-      done, GUI wizard reached the device-detection step, then the VM was powered off for the night.
-      Resume by booting the VM (see section 11 for the settings that get this far).
-- [ ] Snapshot `clean-install`.
-- [ ] Install PSP 7.04; snapshot `psp7-installed`.
-- [ ] Capture pass 1: menu bar + every top-level menu, no document.
-- [ ] Capture pass 2: same with a document open and with a selection.
+- [ ] Install the guest: 1024x768, 16-bit, Classic theme. -- **Windows 2000 attempt abandoned
+      2026-10-25** (GUI phase loops, section 12.1); the live guest is Windows XP, installed and
+      running PSP 7.04.
+- [x] Snapshot after install -- `psp7-installed` on the `Windows XP` VM (2026-10-25).
+- [x] Install PSP 7.04; snapshot `psp7-installed`. -- 2026-10-25, Jasc Paint Shop Pro 7.04 from
+      `PSP704_AE.iso`.
+- [x] Capture pass 1: menu bar + every top-level menu, no document. -- 2026-10-25, plus every
+      first-level flyout (better than planned); index in `docs/psp/psp7-ui-index.md`.
+- [ ] Capture pass 2: same with a document open and with a selection. -- the with-document half is
+      done; the selection pass is not.
 - [ ] Capture pass 3: toolbars, tool options, palettes.
 - [ ] Capture pass 4: dialogs.
 - [ ] Transcribe `docs/psp/menu-tree.psp7.md`; generate the catalog.
@@ -332,3 +340,87 @@ step on the next boot.
 3. Set the display to 1024x768 / 16-bit (Guest Additions, or a Super VGA/VBEMP driver if the
    additions refuse) and the Windows Classic theme; then snapshot `clean-install`.
 4. Mount the PSP ISO (`vm-setup.ps1 -AttachPspIso`), install PSP 7.04, snapshot `psp7-installed`.
+
+---
+
+## 12. The Windows XP reference guest (taken 2026-10-25)
+
+**Status: this is the live path.** `Windows XP` (VirtualBox, Spanish XP UI) has Jasc Paint Shop Pro
+7.04 installed, a snapshot `psp7-installed`, and the first capture pass done
+(`docs/psp/reference/psp7-ui/`, index committed at `docs/psp/psp7-ui-index.md`; transcription at
+`docs/psp/menu-tree.psp7.md`).
+
+### 12.1 Why XP replaced the Windows 2000 plan
+
+The Windows 2000 guest (sections 5, 11) installs but its GUI phase never completes: after
+"Installing Components" it returns to "Installing Devices" and then "Regional Settings" instead of
+"The Completing the Windows 2000 Setup Wizard", indefinitely. The disk is not broken --
+`boot.ini` has already been rewritten to the finished single-entry form, ~5,300 files are in place,
+and `C:\WINDOWS\setuperr.log` contains only benign catalog-signature noise (old certificates vs the
+modern clock). Text mode, file copy and the first GUI pass all succeed; setup simply never marks
+itself done and re-arms. Chasing it is a Windows 2000 setup archaeology project with no bearing on
+Paint Shop Pro, so an XP guest replaced it.
+
+XP is a legitimate target: PSP 7.04 shipped for it (95/98/ME/NT4/2000/XP), and the Win32 common
+controls it renders with are the same classic GDI chrome that matters for our look-alike.
+
+### 12.2 The guest as it stands
+
+| Item | Value |
+|---|---|
+| VM | `Windows XP` (UUID `4e55a548-e58c-46f8-8347-a03c0adec199`), 1689 MB RAM, 1 CPU, VBoxVGA, nested paging on |
+| Disk | `C:\Users\gabri\VirtualBox VMs\Windows XP\Windows XP-disk001.vdi` (10 GB), single C: partition |
+| CD | the PSP ISO is attached at IDE 1:0 while the machine runs (the XP install ISO was ejected) |
+| Guest | Windows XP Professional SP3, Spanish UI, 1024x768 desktop; **Guest Additions 6.1.10** installed (VBoxService, VBoxSF and VBoxVideo all report in `guestproperty enumerate`) |
+| Snapshot | `psp7-installed` -- PSP 7.04 installed, tip of the day dismissed, one 300x300 RGB document open |
+| PSP | **Jasc Paint Shop Pro 7.04** (`Help > About`: "Version 7.04", (c)1991-2001 Jasc Software) |
+| Software | installed from `PSP\setup.exe` on `PSP704_AE.iso` (the MSI inside `PSP\`), default components |
+
+Drive letters: `C:` is the disk, `D:` is the PSP CD-ROM.
+
+### 12.3 Driving it from the host
+
+Guest Additions are installed, so `VBoxManage guestcontrol` and shared folders are available in
+principle -- but `guestcontrol run/copyto` still needs the guest account's credentials, which we do
+not have yet, so **every capture so far was taken the sober way**: no in-guest agent, just
+`screenshotpng` plus injected scancodes. Two committed helpers do the work:
+
+```powershell
+# type text / press keys / open a menu, then screenshot
+docs\psp\vm-tools\vm-keys.ps1 -VmName "Windows XP" -Keys "ctrl+n"
+docs\psp\vm-tools\vm-keys.ps1 -VmName "Windows XP" -Keys "f10,right,right,right,right,down,down,right" -Shot out.png
+docs\psp\vm-tools\vm-keys.ps1 -VmName "Windows XP" -Text "D:\PSP\setup.exe"
+
+# open one menu flyout, verify the screenshot really shows it, retry if not
+docs\psp\vm-tools\capture-flyout.ps1 -MenuIndex 5 -ItemIndex 2 -Shot menu-05-effects-blur.png
+```
+
+What the first pass taught:
+
+- **`keyboardputstring` is fine for dialog text but not for masked fields** (product keys): it types
+  faster than the control accepts and characters land in the wrong box. `vm-keys.ps1 -Text` types
+  one scancode group at a time with a delay and got the key in correctly.
+- **Scancode bytes are separate argv entries**: `keyboardputscancode 2a 18` works, `"2a18"` and
+  `"2a 18"` are both rejected ("is not a hex byte"). Extended keys are two bytes in one call
+  (`e0 50` = Down).
+- **Mnemonics are not reliable**: PSP 7 does not draw its menu underlines in this guest, so
+  `Alt+<letter>` is a guess. `F10` activates the menu bar, then `Right`/`Down` navigate
+  deterministically. Do that instead.
+- **Keystrokes get dropped** when a long sequence runs fast. Every menu capture is therefore
+  verified by decoding the PNG and measuring the white fraction of the flyout region; failures are
+  retried with slower timing (this is what `capture-flyout.ps1` does). A short flyout has a small
+  white fraction, so the threshold is per-capture, not absolute.
+- **The Tip of the Day dialog does not take keyboard focus** while the main window does: Space,
+  Enter and Escape do nothing to it. Opening the File menu (Alt+F, or F10 then Down) dismisses it.
+  That is also how `Show tips on startup` was left unchecked in the snapshot state.
+
+### 12.4 What is captured and what is next
+
+Captured: menu bar with and without a document (all twelve menus appear only once a document
+exists), every top-level menu, and every first-level flyout, plus the New Image and About dialogs.
+Index and pass definitions: `docs/psp/psp7-ui-index.md`.
+
+Next (in order): transcribe into `docs/psp/menu-tree.psp7.md` (in progress); the same pass with a
+selection active; tool options per tool; palettes and their menus; the dialogs listed in section
+6.4; window metrics from these captures; and the corpus of `.psp`/`.tub`/`.jbr` files saved by this
+guest (section 8).

@@ -230,3 +230,24 @@ not typing.
 Every reusable procedure becomes a skill or a script in scripts/. The human's job is direction
 and taste (naming, scope, trade-offs), not implementation. When docs and code disagree, the docs
 are treated as a bug report against the code or against themselves -- never silently ignored.
+
+---
+
+## D14 -- The reference guest is Windows XP, not Windows 2000
+
+**Status:** accepted (2026-10-25)
+
+**Context.** The Windows 2000 guest installs but its GUI setup phase never completes: after
+"Installing Components" it re-enters "Installing Devices" and "Regional Settings" forever, while
+the disk itself is finished (`boot.ini` rewritten to the final entry, ~5,300 files copied,
+`setuperr.log` clean apart from benign certificate noise). Diagnosing that is Windows setup
+archaeology with no value to us. PSP 7.04 shipped for Windows XP as well as 2000, and XP renders
+the same classic Win32 controls.
+
+**Decision.** Use the `Windows XP` VirtualBox guest as the reference machine. Capture with the
+committed host-side helpers in `docs/psp/vm-tools/`. Keep the Windows 2000 VM and section 11 of
+`docs/psp/vm-plan.md` as a record of the failure, not as a plan.
+
+**Consequences.** The guest's own Windows UI is Spanish while PSP's is English: never transcribe a
+Windows dialog's wording as if it were PSP's. Captures are 952x727 (the guest framebuffer), not
+1024x768.

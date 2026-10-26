@@ -1,12 +1,13 @@
 # Handover
 
-Last updated: **2026-10-22** (after the UEFI/SVM reboot; same session as the SAC reboot's work).
+Last updated: **2026-10-25** (PSP 7.04 running in a Windows XP guest; first capture pass done;
+`psp-format` crate landed).
 Read this first, then `docs/psp/VISION.md`, then `docs/psp/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
 
-Phase: end of investigation, start of the fork. **No PSP-specific code has been written yet.**
-Everything is documentation plus staged tooling.
+Phase: **end of investigation, first code in the tree.** The reference application now runs in a
+VM we can drive from the host, and the first crate exists.
 
 Decided (see `docs/psp/decisions.md`):
 
@@ -18,6 +19,19 @@ Decided (see `docs/psp/decisions.md`):
 - Every menu item is an **engine command** (D7).
 - **Browser + Workspaces before effects** (D8).
 - Read PSP formats broadly, write PSP 7-compatible narrowly (D11).
+- **Reference guest is Windows XP, not Windows 2000** (D14, 2026-10-25); PSP 7.04 is installed
+  there and snapshot `psp7-installed` exists.
+
+Done since the last handover (2026-10-25):
+
+- `crates/psp-format` -- standalone L0 crate: signature, file header (format versions 3-7), the
+  `~BK` block walker, typed prefixes for image attributes / composite / JPEG / layer info.
+  47 tests; `clippy -D warnings`, `cargo xtask layers` and the wasm check pass. No pixels yet.
+- Jasc Paint Shop Pro 7.04 installed in a Windows XP VirtualBox guest, driven entirely from the
+  host; the first capture pass (menus + every first-level flyout + New Image and About) is done and
+  the index is committed at `docs/psp/psp7-ui-index.md`.
+- Host-side capture tooling committed in `docs/psp/vm-tools/` (`vm-keys.ps1`,
+  `capture-flyout.ps1`) with the lessons that made it work written up in `vm-plan.md` section 12.3.
 
 ## 2. Machine state
 
@@ -33,7 +47,7 @@ Project directory: `C:\Users\gabri\projects\paintshop-rs\`
 | Reference PDFs | `docs/psp/reference/` (3 specs + 2 manuals), gitignored |
 | Build status | **Unblocked and verified 2026-10-21 evening (after reboot)** -- see below |
 | GPU | NVIDIA RTX 4060 Ti, DX12 (wgpu), 7949 MB video memory, ~93 fps idle |
-| Virtualization | **SVM on**, VBS off. VirtualBox 7.2.22 runs accelerated guests (verified 2026-10-22). **VM `psp7-win2000` exists** on `D:\vm\psp7-win2000\` with Windows 2000 mid-install (GUI wizard reached, powered off for the night): resume per `docs/psp/vm-plan.md` section 11.4 |
+| Virtualization | **SVM on**, VBS off. VirtualBox 7.2.22 runs accelerated guests (verified 2026-10-22). **The live reference VM is `Windows XP`** (PSP 7.04 installed, snapshot `psp7-installed`, 2026-10-25); the Windows 2000 VM `psp7-win2000` is a dead end kept for reference (`vm-plan.md` 12.1) |
 | VM install media | `docs/psp/reference/vm/Win2kProSP4en-US.iso` + `PSP704_AE.iso`, fetched from archive.org 2026-10-22, hashes verified against the items (`docs/psp/vm-images.md`) |
 
 **The blocker (resolved):** Smart App Control was **on** (`VerifiedAndReputablePolicyState = 1`).
@@ -117,16 +131,33 @@ Verified:
 - Our desktop toolchain is complete: Smart App Control off and AMD-V (SVM) enabled, VirtualBox
   7.2.22 booting guests with hardware acceleration (2026-10-22).
 - Windows 2000 Professional SP4 installs in VirtualBox on this host once the guest is given 1 CPU
-  and the IOAPIC (2026-10-22): text mode and the file copy complete; the GUI wizard is unfinished.
+  and the IOAPIC (2026-10-22): text mode and the file copy complete, but its **GUI phase loops
+  forever** after "Installing Components" -- see 2026-10-25 below.
+- **Jasc Paint Shop Pro 7.04 runs in a Windows XP VirtualBox guest** (2026-10-25): installed from
+  `PSP704_AE.iso`, `Help > About` reports "Version 7.04", and the app can be driven from the host
+  with nothing but `VBoxManage` (screenshots + scancodes). Every top-level menu and every
+  first-level flyout has been captured.
+- The XP guest's registry, installed tree and PSP palette layout all look normal; no driver work
+  was needed. The guest is **Windows XP Professional SP3 (Spanish UI) with Guest Additions 6.1.10**
+  (`guestproperty enumerate` reports VBoxService, VBoxSF and VBoxVideo); `guestcontrol` still needs
+  the account credentials, which we do not have, so all driving is scancodes + screenshots.
+- `crates/psp-format` parses the container: 47 tests green, `cargo xtask layers` accepts it as
+  standalone L0, clippy `-D warnings` clean, `wasm32-unknown-unknown` checks.
+- **The PSP 7 menu tree is now an observed fact**, not a guess: twelve menus, one of which (Help)
+  has no submenu, plus ~30 flyouts, captured at 952x727 from the running application.
 - The PSP format has public specs v3-v8; v5, v6, v7, v8 PDFs are on disk.
 - No Rust crate exists for the PSP image format (crates.io, 2026-10-21).
 - PSP 2023 is the last release, Windows-only, dormant per Corel support (Mar 2025).
 
 Assumed / not yet verified:
 
-- That our planned `.psp` writer output opens in real PSP 7 (needs a VM).
+- That our planned `.psp` writer output opens in real PSP 7. (Now *testable*: the guest can save a
+  file from PSP and we can compare, and a file we write can be opened there.)
 - Any performance number on this hardware.
-- The exact PSP 7 menu tree (extraction from the PSP 9 PDF is still TODO).
+- Whether PSP 7 saves in streamed/compressed forms our planned writer must reproduce for
+  byte-compatibility (the guest can answer this).
+- The selection-active enabled states of menu items (captured only without and with a plain
+  document so far).
 
 ## 4. Next actions, in order
 
@@ -181,19 +212,48 @@ Assumed / not yet verified:
          `psp7-win2000` is on `D:\vm\` and got through Windows 2000 text mode plus the file copy.
          **The GUI wizard is unfinished** -- resume at `docs/psp/vm-plan.md` section 11.4, then
          snapshot `clean-install`, install PSP 7.04, snapshot `psp7-installed`.
-   5c. Then capture pass 1 (menu bar and every top-level menu) with
-      `VBoxManage controlvm psp7-win2000 screenshotpng` -- see `vm-plan.md` section 6.0; screenshots
-      come from the host, no Guest Additions needed. Transcribe as you go into
-      `docs/psp/menu-tree.psp7.md`; that file, not the PDF seed, is what `psp_menu_catalog.rs` gets
-      generated from.
-6. Create `crates/psp-format` skeleton: signature/header parsing, block walker, tests from the
-   spec, register in `xtask/src/layers.rs` as L0.
-7. Start corpus collection: post in the PSP community for donated `.psp` files with written
-   permission; meanwhile generate fixtures from the spec.
-8. Set up CI on the fork (check, layers, tests, wasm, snapshot) once a remote exists.
+   5c. ~~Then capture pass 1 (menu bar and every top-level menu)~~ **Done 2026-10-25** -- on the
+      Windows XP guest, and more than planned: all twelve menus, every first-level flyout, New Image
+      and About. See `docs/psp/vm-plan.md` section 12 and `docs/psp/psp7-ui-index.md`.
+6. ~~Create `crates/psp-format` skeleton~~ **Done 2026-10-25.** Signature, header (format 3-7),
+   the `~BK` walker, typed block prefixes; 47 tests; registered as a standalone L0 crate.
+7. **Transcribe the captured menus** into `docs/psp/menu-tree.psp7.md` (the file
+   `psp_menu_catalog.rs` will be generated from), then do the remaining capture passes on the same
+   VM: selection active, tool options, palettes, dialogs, window metrics.
+8. **Save the corpus from the guest**: open some photographs, build documents with layers, masks,
+   alpha channels, text, tubes, save as `.psp` (and `.tub`, `.jbr`, `.pal`), and copy them out with
+   a share disk or by attaching the VDI offline. Files made in our own VM are ours to keep; ask the
+   community only for files from other machines (with written permission).
+9. Set up CI on the fork (check, layers, tests, wasm, snapshot) once a remote exists.
 
 ## 5. Gotchas learned the hard way
 
+- **A VirtualBox disk can point at a deleted medium and still look like a VM.** `psp7-win2000`
+  would not start ("Could not open the medium ... diag.vhd"): IDE port 0 referenced a diagnostic VHD
+  that had been deleted, not the guest disk. Fix: `VBoxManage storageattach <vm> --storagectl IDE
+  --port 0 --device 0 --type hdd --medium <the .vdi>`, then `VBoxManage closemedium disk <uuid>
+  --delete` for the dead one. Check `showvminfo --machinereadable | Select-String IDE` first.
+- **Windows 2000's GUI setup can loop forever** even with a perfect disk: after "Installing
+  Components" it returns to "Installing Devices" and "Regional Settings" instead of "Completing the
+  Windows 2000 Setup Wizard". `boot.ini` is already final and `setuperr.log` only has certificate
+  noise, so the file copy is fine -- it is setup that never marks itself done. Do not burn hours on
+  it; use the Windows XP guest (D14).
+- **`VBoxManage keyboardputscancode` wants bytes as separate arguments.** `2a 18` (Shift + G) must be
+  two argv entries; `"2a18"` and `"2a 18"` both fail with "is not a hex byte!". A make/break pair for
+  one key (`1c` then `9c`) must be two calls, or the guest ignores it. Extended keys are two bytes in
+  one call (`e0 50` = Down).
+- **`keyboardputstring` types faster than a Win32 masked edit accepts.** The Windows product key
+  arrived as `F6PGG - 4YYD - J3FF - 3T-R3 - 28P-3`. Type character by character with ~150-600 ms
+  between keys (`docs/psp/vm-tools/vm-keys.ps1 -Text`) for anything a user would type by hand.
+- **Do not rely on menu mnemonics in the guest.** PSP 7 does not paint its menu underlines here, so
+  `Alt+<letter>` is a guess that silently does nothing. `F10` activates the menu bar, then
+  Right/Down navigate deterministically.
+- **Long key sequences drop keystrokes.** A 20-key sequence lost one press and landed on the wrong
+  menu item. Verify every capture (the flyout makes the region white -- decode the PNG and measure)
+  and retry with slower timing; that is what `docs/psp/vm-tools/capture-flyout.ps1` does.
+- **A modal dialog that never takes focus looks frozen.** PSP 7's Tip of the Day ignored
+  Space/Enter/Escape and Alt+Tab because the *main* window held focus. Opening the File menu
+  dismisses it.
 - **Smart App Control** is the single biggest Windows landmine: it silently blocks every unsigned
   binary, including cargo build scripts, and there are no exclusions. Check it first on any fresh
   Windows machine.
@@ -261,21 +321,25 @@ paintshop-rs/                the fork root: PhotoCraft @ 38bc5e91 + our addition
   Cargo.toml, crates/, apps/, xtask/, docs/*   upstream's, untouched where possible
   .gitignore                upstream's rules + our marked additions
   baseline/                 pre-fork visual baseline screenshots (2026-10-21)
+  crates/psp-format/        the .psp container reader (signature, header, block walker)
   docs/psp/                 everything we own
     VISION.md               why, who, what "nearly identical" means, naming/IP
     HANDOVER.md             this file
     landscape.md            market + prior art + format ecosystem
     psp-features.md         feature inventory, status tags, priorities
     psp9-menu-paths.md      candidate paths from the PSP 9 PDF (seed only, non-authoritative)
-    vm-plan.md              PSP 7 reference VM: routes, capture protocol, legal rules
-    vm-setup.ps1            creates/extends the VM (idempotent; encodes the validated settings)
-    vm-images.md            install-media manifest: name/size/sha256 of the guest + PSP ISOs
+    menu-tree.psp7.md       the observed PSP 7.04 menu tree (from the VM captures)
+    psp7-ui-index.md        what each capture under reference/psp7-ui/ shows
+    vm-plan.md              PSP 7 reference VM: routes, capture protocol, the XP guest
+    vm-setup.ps1            creates/extends the Windows 2000 VM (superseded, kept for the record)
+    vm-tools/               host-side guest drivers: vm-keys.ps1, capture-flyout.ps1
+    vm-images.md            install-media manifest: name/size/sha256
     architecture.md         fork architecture, new crates, rebase, budgets
     roadmap.md              M0-M8, exit criteria, immediate backlog
-    decisions.md            ADRs D1-D12
+    decisions.md            ADRs D1-D14
     investigation.md        original server research log (historical)
     dependencies.md         what was installed on each machine, how to remove it
-    reference/              copyrighted PDFs (gitignored) + README
+    reference/              copyrighted PDFs + VM images + captures (gitignored) + README
     upstream-readme.md      upstream's README, frozen for reference
 ```
 
