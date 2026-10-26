@@ -38,6 +38,8 @@ pub const TABLE: &[(&str, Class)] = &[
     ("color", Class::Layer(0)),
     ("raster", Class::Layer(0)),
     ("psd", Class::Standalone),
+    // Paint Shop Pro `.psp` container reader, standalone like `psd`.
+    ("psp-format", Class::Standalone),
     ("codecs", Class::Standalone),
     // Optional HEIF/HEIC decoder (heic-rs), used only by `codecs` behind its `heif` feature.
     ("heif", Class::Standalone),

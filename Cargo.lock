@@ -5397,6 +5397,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "psp-format"
+version = "0.12.0"
+dependencies = [
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "pulp"
 version = "0.22.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
