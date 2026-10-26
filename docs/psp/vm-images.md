@@ -24,7 +24,7 @@ SHA-1s match the values published in the items, so the ISOs are intact.
 
 | Role | File (in `docs/psp/reference/vm/`) | Size (bytes) | SHA-256 | Source | Notes |
 |---|---|---|---|---|---|
-| Guest OS -- Windows 2000 Professional SP4, en-US | `Win2kProSP4en-US.iso` | 566 077 440 | `ee3f6ec0b699984c3fca7de3e45668a3ae406018c325c8a8c1d58148326d9a42` | archive.org item `Win2k-en-US` (marked Public Domain Mark 1.0) | Item description documents the product keys for each edition; it is a 4-edition set, this is the Professional disc. `MD5 398c575ef5851ce7c9e754b06cadbf1a`, `SHA1 29e6a3e49a56f8302afe0fd3348025d67b3b41de`. |
+| Guest OS -- Windows 2000 Professional SP4, en-US | `Win2kProSP4en-US.iso` | 566 077 440 | `ee3f6ec0b699984c3fca7de3e45668a3ae406018c325c8a8c1d58148326d9a42` | archive.org item `Win2k-en-US` (marked Public Domain Mark 1.0) | Item description documents the product keys for each edition; it is a 4-edition set, this is the Professional disc. `MD5 398c575ef5851ce7c9e754b06cadbf1a`, `SHA1 29e6a3e49a56f8302afe0fd3348025d67b3b41de`. **No longer used:** the 2000 guest never finished its GUI setup phase (D14). |
 | PSP 7.04 (10th Anniversary Edition) | `PSP704_AE.iso` | 300 079 104 | `d370860d7329d3c7d8bccf70e59dbada971e1707b2a3eb315382d3b122537b8d` | archive.org item `psp-704-ae` (mirror: `jasc-paint-shop-pro-704`) | The item also carries `PSP704_AE.BIN`/`.CUE` (344 622 096 bytes, 2352-byte sectors); the ISO is the 2048-byte-sector image and is what the VM mounts. 1,318 files. `MD5 67d0384ce11f84575403f5dfbb4f4a67`, `SHA1 ccc909bd666c2c65adc4deaa0a120b3f2d39cd9e`. |
 | Optional: Windows 98SE | _not fetched_ | | | WinWorld | Only if the authentic 9x look ever matters; the 2000 decision stands (D-rule: one guest). |
 

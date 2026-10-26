@@ -10,8 +10,9 @@ ambiguous. This file is the working checklist. Status tags:
 
 Priority: **P0** = v0.1 must have; **P1** = v0.x; **P2** = v1.0 / later.
 
-> Exhaustive item-by-item extraction from the PSP 9 manual is still TODO (see `docs/psp/HANDOVER.md`).
-> The tables below are family-level and deliberately generous: every row is a work item.
+> The item-by-item menu tree is now **observed, not extracted from the manual**: see
+> `docs/psp/menu-tree.psp7.md` (12 menus, 153 items, from PSP 7.04 running in the reference VM).
+> The tables below stay family-level and deliberately generous: every row is a work item.
 
 ## 1. Application shell and workspace
 
