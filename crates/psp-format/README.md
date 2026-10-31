@@ -95,3 +95,25 @@ padding, truncation at every length, bad block signature, overrunning and absurd
 block lengths, chunk-size abuse, wrong block kinds, version-gated layouts), a
 multi-block walk with odd and empty payloads, and mutation loops that assert
 hostile input always yields `Ok`/`Err` and never a panic.
+
+## Corpus
+
+`corpus/psp7/` holds the twelve sample images shipped with Paint Shop Pro 7.04,
+extracted straight from the reference guest's VDI with 7-Zip (no guest password,
+no boot: `7z x "Windows XP-disk001.vdi" -r -ir!*.psp`). They are copyright
+Jasc/Corel: the directory is gitignored and they are never committed or
+redistributed. `tests/corpus.rs` parses all twelve and skips when the directory
+is absent, so a clean checkout stays green.
+
+All twelve are format 5.0. Observed shape: general image attributes, extended
+data and creator blocks first; composite image bank; then zero or more table
+banks and layer banks; some files add an alpha channel bank. Compression is
+PNG-style LZ77 on every sample, layer counts run 1-17, and the files exercise
+both bitmap and vector layers. That makes them the first real oracle for the
+layer and channel decoder, not just the container.
+
+The `blocks` example prints the same structure for any file:
+
+```text
+cargo run -p psp-format --example blocks -- corpus/psp7/.../Images/Logo.psp
+```

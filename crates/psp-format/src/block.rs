@@ -248,11 +248,7 @@ impl<'a> Block<'a> {
             return Err(Error::BadBlockSignature { offset });
         }
 
-        let raw_type = read_u16_at(rest, 4).ok_or(Error::TruncatedBlockHeader {
-            offset,
-            needed: header_len,
-            found: rest.len(),
-        })?;
+        let raw_type = read_u16_at(rest, 4).ok_or(Error::TruncatedBlockHeader { offset, needed: header_len, found: rest.len() })?;
 
         // Format 3.0 stores the first chunk's length between the type and the
         // total block length; later formats dropped it (their chunks size
@@ -260,46 +256,22 @@ impl<'a> Block<'a> {
         let mut initial_chunk_len = None;
         let mut length_at = 6;
         if version.has_initial_chunk_length() {
-            initial_chunk_len = Some(read_u32_at(rest, 6).ok_or(Error::TruncatedBlockHeader {
-                offset,
-                needed: header_len,
-                found: rest.len(),
-            })?);
+            initial_chunk_len = Some(read_u32_at(rest, 6).ok_or(Error::TruncatedBlockHeader { offset, needed: header_len, found: rest.len() })?);
             length_at = 10;
         }
 
-        let total_len = read_u32_at(rest, length_at).ok_or(Error::TruncatedBlockHeader {
-            offset,
-            needed: header_len,
-            found: rest.len(),
-        })?;
+        let total_len = read_u32_at(rest, length_at).ok_or(Error::TruncatedBlockHeader { offset, needed: header_len, found: rest.len() })?;
 
         let available = rest.len().saturating_sub(header_len);
-        let declared = usize::try_from(total_len)
-            .map_err(|_| Error::BlockOverrunsFile { offset, declared: total_len, available })?;
+        let declared = usize::try_from(total_len).map_err(|_| Error::BlockOverrunsFile { offset, declared: total_len, available })?;
         if declared > available {
             return Err(Error::BlockOverrunsFile { offset, declared: total_len, available });
         }
 
-        let payload_end = header_len.checked_add(declared).ok_or(Error::BlockOverrunsFile {
-            offset,
-            declared: total_len,
-            available,
-        })?;
-        let payload = rest.get(header_len..payload_end).ok_or(Error::BlockOverrunsFile {
-            offset,
-            declared: total_len,
-            available,
-        })?;
+        let payload_end = header_len.checked_add(declared).ok_or(Error::BlockOverrunsFile { offset, declared: total_len, available })?;
+        let payload = rest.get(header_len..payload_end).ok_or(Error::BlockOverrunsFile { offset, declared: total_len, available })?;
 
-        Ok(Self {
-            kind: BlockKind::from_raw(raw_type, version),
-            raw_type,
-            offset,
-            header_len,
-            initial_chunk_len,
-            payload,
-        })
+        Ok(Self { kind: BlockKind::from_raw(raw_type, version), raw_type, offset, header_len, initial_chunk_len, payload })
     }
 
     /// File offset of the first payload byte.

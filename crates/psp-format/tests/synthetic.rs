@@ -5,9 +5,8 @@
 //! from the Jasc/Corel specs (3.0, 4.0, 6.0 and 7.0), not from any real file.
 
 use psp_format::{
-    parse, BlockKind, CompositeImageInfo, Compression, Error, GeneralImageAttributes,
-    GraphicContents, JpegImageInfo, LayerInfo, LayerInfoV3, ResolutionMetric, Version, FILE_HEADER_LEN,
-    MAX_BLOCKS, SIGNATURE,
+    BlockKind, CompositeImageInfo, Compression, Error, FILE_HEADER_LEN, GeneralImageAttributes, GraphicContents, JpegImageInfo, LayerInfo, LayerInfoV3,
+    MAX_BLOCKS, ResolutionMetric, SIGNATURE, Version, parse,
 };
 
 // ---------------------------------------------------------------- fixtures
@@ -31,13 +30,7 @@ fn push_block(out: &mut Vec<u8>, major: u16, raw_type: u16, payload: &[u8]) {
     push_block_with_initial(out, major, raw_type, 0, payload);
 }
 
-fn push_block_with_initial(
-    out: &mut Vec<u8>,
-    major: u16,
-    raw_type: u16,
-    initial_chunk_len: u32,
-    payload: &[u8],
-) {
+fn push_block_with_initial(out: &mut Vec<u8>, major: u16, raw_type: u16, initial_chunk_len: u32, payload: &[u8]) {
     out.extend_from_slice(b"~BK\0");
     out.extend_from_slice(&raw_type.to_le_bytes());
     if major == 3 {
@@ -48,14 +41,7 @@ fn push_block_with_initial(
 }
 
 /// General image attributes chunk (3.0 §5.3, 4.0+ §6.3).
-fn general_info(
-    major: u16,
-    width: i32,
-    height: i32,
-    bit_depth: u16,
-    compression: u16,
-    graphic_contents: u32,
-) -> Vec<u8> {
+fn general_info(major: u16, width: i32, height: i32, bit_depth: u16, compression: u16, graphic_contents: u32) -> Vec<u8> {
     let chunk_size: u32 = if major == 3 { 42 } else { 46 };
     let mut out = Vec::with_capacity(chunk_size as usize);
     out.extend_from_slice(&chunk_size.to_le_bytes());
@@ -209,10 +195,7 @@ fn sample_file(major: u16) -> Vec<u8> {
     out
 }
 
-fn first_block<'f, 'a>(
-    file: &'f psp_format::File<'a>,
-    kind: BlockKind,
-) -> &'f psp_format::Block<'a> {
+fn first_block<'f, 'a>(file: &'f psp_format::File<'a>, kind: BlockKind) -> &'f psp_format::Block<'a> {
     file.find(kind).expect("block present")
 }
 
@@ -249,8 +232,7 @@ fn image_attributes_expose_every_fixed_field() {
     let mut bytes = header(major, 0);
     push_block(&mut bytes, major, 0, &general_info(major, 300, 200, 24, 2, 0x8400_0004));
     let file = parse(&bytes).expect("valid file");
-    let info = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version())
-        .expect("image attributes");
+    let info = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version()).expect("image attributes");
 
     assert_eq!(info.chunk_size, 46);
     assert_eq!(info.width, 300);
@@ -283,8 +265,7 @@ fn image_attributes_reject_absurd_and_short_chunks() {
     let mut bytes = header(major, 0);
     push_block(&mut bytes, major, 0, &payload);
     let file = parse(&bytes).expect("walk ok");
-    let error = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version())
-        .expect_err("must reject");
+    let error = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version()).expect_err("must reject");
     assert!(matches!(error, Error::ChunkTooLarge { declared: u32::MAX, .. }), "{error}");
 
     // Chunk size below the fixed layout.
@@ -293,16 +274,14 @@ fn image_attributes_reject_absurd_and_short_chunks() {
     let mut bytes = header(major, 0);
     push_block(&mut bytes, major, 0, &payload);
     let file = parse(&bytes).expect("walk ok");
-    let error = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version())
-        .expect_err("must reject");
+    let error = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version()).expect_err("must reject");
     assert!(matches!(error, Error::ChunkTooSmall { declared: 10, .. }), "{error}");
 
     // Truncated fixed prefix: 20 bytes where 46 are needed.
     let mut bytes = header(major, 0);
     push_block(&mut bytes, major, 0, &[0u8; 20]);
     let file = parse(&bytes).expect("walk ok");
-    let error = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version())
-        .expect_err("must reject");
+    let error = GeneralImageAttributes::parse(first_block(&file, BlockKind::ImageAttributes), file.version()).expect_err("must reject");
     assert!(matches!(error, Error::ChunkTooSmall { declared: 0, .. }), "{error}");
 }
 
@@ -340,16 +319,7 @@ fn block_walker_visits_every_block_in_order() {
     assert_eq!(blocks.len(), 5);
 
     let kinds: Vec<BlockKind> = blocks.iter().map(|block| block.kind).collect();
-    assert_eq!(
-        kinds,
-        vec![
-            BlockKind::ImageAttributes,
-            BlockKind::Creator,
-            BlockKind::Unknown(0x1234),
-            BlockKind::ExtendedData,
-            BlockKind::ColorPalette,
-        ]
-    );
+    assert_eq!(kinds, vec![BlockKind::ImageAttributes, BlockKind::Creator, BlockKind::Unknown(0x1234), BlockKind::ExtendedData, BlockKind::ColorPalette,]);
 
     assert_eq!(blocks[0].offset, FILE_HEADER_LEN);
     assert_eq!(blocks[0].payload_offset(), FILE_HEADER_LEN + 10);
@@ -431,10 +401,7 @@ fn absurd_block_lengths_are_rejected() {
         bytes.extend_from_slice(&10u16.to_le_bytes());
         bytes.extend_from_slice(&declared.to_le_bytes());
         let error = parse(&bytes).expect_err("must reject");
-        assert!(
-            matches!(error, Error::BlockOverrunsFile { declared: d, .. } if d == declared),
-            "{error}"
-        );
+        assert!(matches!(error, Error::BlockOverrunsFile { declared: d, .. } if d == declared), "{error}");
     }
 }
 
@@ -478,8 +445,7 @@ fn composite_image_info_reads_its_prefix() {
     let mut bytes = header(major, 0);
     push_block(&mut bytes, major, 9, &composite_info(2, 3));
     let file = parse(&bytes).expect("valid file");
-    let info = CompositeImageInfo::parse(first_block(&file, BlockKind::CompositeImage), file.version())
-        .expect("composite info");
+    let info = CompositeImageInfo::parse(first_block(&file, BlockKind::CompositeImage), file.version()).expect("composite info");
     assert_eq!(info.chunk_size, 8);
     assert_eq!(info.bitmap_count, 2);
     assert_eq!(info.channel_count, 3);
@@ -494,8 +460,7 @@ fn block_nine_is_a_thumbnail_in_format3_and_a_composite_image_later() {
     assert_eq!(file.blocks()[0].kind, BlockKind::Thumbnail);
 
     // The composite image layout does not exist in format 3.0.
-    let error = CompositeImageInfo::parse(file.blocks().first().expect("block"), file.version())
-        .expect_err("must reject");
+    let error = CompositeImageInfo::parse(file.blocks().first().expect("block"), file.version()).expect_err("must reject");
     assert!(matches!(error, Error::VersionTooOld { required: 4, .. }), "{error}");
 }
 
@@ -505,8 +470,7 @@ fn jpeg_image_info_reads_its_prefix() {
     let mut bytes = header(major, 0);
     push_block(&mut bytes, major, 18, &jpeg_info(1200, 480_000, 5));
     let file = parse(&bytes).expect("valid file");
-    let info = JpegImageInfo::parse(first_block(&file, BlockKind::JpegImage), file.version())
-        .expect("jpeg info");
+    let info = JpegImageInfo::parse(first_block(&file, BlockKind::JpegImage), file.version()).expect("jpeg info");
     assert_eq!(info.chunk_size, 14);
     assert_eq!(info.compressed_size, 1200);
     assert_eq!(info.uncompressed_size, 480_000);
@@ -523,8 +487,7 @@ fn layer_info_rejects_the_layer_bank_block() {
     push_block(&mut bytes, major, 3, &bank);
 
     let file = parse(&bytes).expect("valid file");
-    let error = LayerInfo::parse(first_block(&file, BlockKind::LayerBank), file.version())
-        .expect_err("the layer bank is not a layer block");
+    let error = LayerInfo::parse(first_block(&file, BlockKind::LayerBank), file.version()).expect_err("the layer bank is not a layer block");
     assert!(matches!(error, Error::WrongBlockKind { .. }), "{error}");
 }
 
@@ -720,8 +683,7 @@ fn layer_bank_sub_blocks_walk_to_the_end() {
         let mut offset = 0;
         let mut seen = Vec::new();
         while offset < bank.payload.len() {
-            let sub = psp_format::Block::parse_at(bank.payload, offset, file.version())
-                .expect("every sub-block parses");
+            let sub = psp_format::Block::parse_at(bank.payload, offset, file.version()).expect("every sub-block parses");
             assert_eq!(sub.header_len, expected_header);
             offset = sub.end();
             seen.push(sub.kind);

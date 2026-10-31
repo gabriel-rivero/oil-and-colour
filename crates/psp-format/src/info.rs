@@ -276,10 +276,7 @@ impl<'a> GeneralImageAttributes<'a> {
     pub fn parse(block: &Block<'a>, version: Version) -> Result<Self, Error> {
         const WHAT: &str = "general image attributes chunk";
         if block.kind != BlockKind::ImageAttributes {
-            return Err(Error::WrongBlockKind {
-                expected: BlockKind::ImageAttributes,
-                found: block.kind,
-            });
+            return Err(Error::WrongBlockKind { expected: BlockKind::ImageAttributes, found: block.kind });
         }
 
         let mut cursor = Cursor::new(block.payload, WHAT);
@@ -380,10 +377,7 @@ impl<'a> CompositeImageInfo<'a> {
             return Err(Error::VersionTooOld { what: WHAT, required: 4, major: version.major });
         }
         if block.kind != BlockKind::CompositeImage {
-            return Err(Error::WrongBlockKind {
-                expected: BlockKind::CompositeImage,
-                found: block.kind,
-            });
+            return Err(Error::WrongBlockKind { expected: BlockKind::CompositeImage, found: block.kind });
         }
 
         let mut cursor = Cursor::new(block.payload, WHAT);
@@ -730,12 +724,7 @@ impl<'a> LayerInfoV3<'a> {
 }
 
 /// Validates a chunk size word against the payload and the fixed layout.
-fn check_chunk_size(
-    what: &'static str,
-    declared: u32,
-    available: usize,
-    minimum: usize,
-) -> Result<(), Error> {
+fn check_chunk_size(what: &'static str, declared: u32, available: usize, minimum: usize) -> Result<(), Error> {
     if declared > u32::try_from(available).unwrap_or(u32::MAX) {
         return Err(Error::ChunkTooLarge { what, declared, available });
     }
@@ -746,11 +735,7 @@ fn check_chunk_size(
 }
 
 /// Fails when the fixed fields ended past the chunk the size word declares.
-fn check_cursor_within_chunk(
-    what: &'static str,
-    cursor: &Cursor<'_>,
-    declared: u32,
-) -> Result<(), Error> {
+fn check_cursor_within_chunk(what: &'static str, cursor: &Cursor<'_>, declared: u32) -> Result<(), Error> {
     if cursor.position() > usize::try_from(declared).unwrap_or(usize::MAX) {
         return Err(Error::ChunkOverrun { what, end: cursor.position(), declared });
     }

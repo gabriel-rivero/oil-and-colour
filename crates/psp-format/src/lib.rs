@@ -93,12 +93,12 @@ mod header;
 mod info;
 mod reader;
 
-pub use block::{Block, BlockKind, BLOCK_SIGNATURE};
+pub use block::{BLOCK_SIGNATURE, Block, BlockKind};
 pub use error::Error;
-pub use header::{FileHeader, Version, FILE_HEADER_LEN, SIGNATURE, SIGNATURE_LEN};
+pub use header::{FILE_HEADER_LEN, FileHeader, SIGNATURE, SIGNATURE_LEN, Version};
 pub use info::{
-    BlendRange, CompositeImageInfo, Compression, GeneralImageAttributes, GraphicContents,
-    JpegImageInfo, LayerInfo, LayerInfoV3, LayerType, Rect, ResolutionMetric,
+    BlendRange, CompositeImageInfo, Compression, GeneralImageAttributes, GraphicContents, JpegImageInfo, LayerInfo, LayerInfoV3, LayerType, Rect,
+    ResolutionMetric,
 };
 
 /// Hard cap on the number of top-level blocks a file may contain.
@@ -174,9 +174,7 @@ impl<'a> File<'a> {
     /// Returns `Ok(None)` when the block is absent and an error when it is
     /// present but malformed.
     pub fn image_attributes(&self) -> Result<Option<GeneralImageAttributes<'a>>, Error> {
-        self.find(BlockKind::ImageAttributes)
-            .map(|block| GeneralImageAttributes::parse(block, self.header.version))
-            .transpose()
+        self.find(BlockKind::ImageAttributes).map(|block| GeneralImageAttributes::parse(block, self.header.version)).transpose()
     }
 }
 

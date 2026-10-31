@@ -169,18 +169,19 @@ Assumed / not yet verified:
 
 **Tomorrow, in this order.** (History below is kept for the record.)
 
-1. **Unblock the corpus.** Two `.psp` files written by PSP 7 are sitting in the guest
-   (`My Documents\rgbtest.psp`, `C:\corpus'rgb-300.psp`). Get them out, either:
-   - with the guest account's password for `Windows XP VBOX` -- then
-     `VBoxManage guestcontrol "Windows XP" copyfrom <guest> <host>`, which also unlocks scripted
-     dialog capture; or
-   - by powering the guest off, adding the shared folder
-     (`VBoxManage sharedfolder add "Windows XP" --name paintshop-ref --hostpath ... --automount`)
-     and/or reading the VDI with 7-Zip (`7z x "Windows XP-disk001.vdi" -so "<path>"`).
-   Then run both files through `crates/psp-format` (a small test that parses them from
-   `corpus/` or `tests/`), and fix whatever the real files disagree with. **This is the first time
-   the parser meets a file PSP actually wrote** -- expect surprises, especially about block lengths
-   and the layer bank.
+1. ~~**Unblock the corpus.**~~ **Done 2026-10-30, offline.** The guest was powered off and its
+   `Windows XP-disk001.vdi` read directly with 7-Zip
+   (`7z x "<vdi>" -r -ir!*.psp`), so no guest password was needed. That yielded the **twelve
+   PSP 7.04 sample images** installed with the application: Collage, Electric Corn, Globe, Guitar,
+   Jazz Man, Landscape with Tree, Logo, Music Logo, Vectors, World Map, the imagemap template and
+   the slice template. `crates/psp-format` parses all twelve: `tests/corpus.rs` asserts format 5.0,
+   attributes first, a layer bank present and a sane active layer, and skips cleanly when the
+   gitignored corpus is absent. All are LZ77, 24 bpp, 1-17 layers, and several carry table/alpha
+   banks, so they exercise more than the container.
+   The two files generated in the guest (`rgbtest.psp`, `rgb-300.psp`) were **not** in the image;
+   regenerate the matrix (step 2) if they are still wanted.
+   Next: decode the composite and the layer bank against these files -- the container is no longer
+   the unknown.
 2. **Generate the corpus matrix** in the guest while it is open: the same small document saved as
    16-bit, greyscale, 256/16-colour palette, with 2+ layers, a layer mask, an alpha channel, a saved
    selection, text, and a picture tube. Name them plainly (letters/digits only -- the guest keyboard

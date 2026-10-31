@@ -27,9 +27,7 @@ pub enum Error {
 
     /// The major version is outside the range this crate implements
     /// (3 through 7, i.e. Paint Shop Pro 5 through 9).
-    #[error(
-        "unsupported PSP file format version {major}.{minor}: supported major versions are 3 through 7"
-    )]
+    #[error("unsupported PSP file format version {major}.{minor}: supported major versions are 3 through 7")]
     UnsupportedVersion {
         /// Major version word as stored in the file.
         major: u16,
@@ -38,9 +36,7 @@ pub enum Error {
     },
 
     /// A block header is cut off by the end of the file.
-    #[error(
-        "truncated block header at file offset {offset}: found {found} bytes, need {needed}"
-    )]
+    #[error("truncated block header at file offset {offset}: found {found} bytes, need {needed}")]
     TruncatedBlockHeader {
         /// File offset where the block header should start.
         offset: usize,
@@ -59,9 +55,7 @@ pub enum Error {
     },
 
     /// A block declares more payload bytes than the file contains.
-    #[error(
-        "block at file offset {offset} declares {declared} payload bytes but only {available} remain in the file"
-    )]
+    #[error("block at file offset {offset} declares {declared} payload bytes but only {available} remain in the file")]
     BlockOverrunsFile {
         /// File offset of the block header.
         offset: usize,

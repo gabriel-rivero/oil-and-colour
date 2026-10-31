@@ -111,29 +111,17 @@ impl FileHeader {
     /// Rejects anything that does not start with the full 32-byte signature and
     /// any major version outside 3 through 7.
     pub fn parse(bytes: &[u8]) -> Result<Self, Error> {
-        let signature = bytes.get(..SIGNATURE_LEN).ok_or(Error::TruncatedHeader {
-            needed: FILE_HEADER_LEN,
-            found: bytes.len(),
-        })?;
+        let signature = bytes.get(..SIGNATURE_LEN).ok_or(Error::TruncatedHeader { needed: FILE_HEADER_LEN, found: bytes.len() })?;
         let mut found_signature = [0u8; SIGNATURE_LEN];
         found_signature.copy_from_slice(signature);
         if found_signature != SIGNATURE {
             return Err(Error::BadSignature);
         }
 
-        let version_words = bytes.get(SIGNATURE_LEN..FILE_HEADER_LEN).ok_or(Error::TruncatedHeader {
-            needed: FILE_HEADER_LEN,
-            found: bytes.len(),
-        })?;
+        let version_words = bytes.get(SIGNATURE_LEN..FILE_HEADER_LEN).ok_or(Error::TruncatedHeader { needed: FILE_HEADER_LEN, found: bytes.len() })?;
 
-        let major = read_u16(version_words, 0).ok_or(Error::TruncatedHeader {
-            needed: FILE_HEADER_LEN,
-            found: bytes.len(),
-        })?;
-        let minor = read_u16(version_words, 2).ok_or(Error::TruncatedHeader {
-            needed: FILE_HEADER_LEN,
-            found: bytes.len(),
-        })?;
+        let major = read_u16(version_words, 0).ok_or(Error::TruncatedHeader { needed: FILE_HEADER_LEN, found: bytes.len() })?;
+        let minor = read_u16(version_words, 2).ok_or(Error::TruncatedHeader { needed: FILE_HEADER_LEN, found: bytes.len() })?;
 
         let version = Version::new(major, minor);
         if !version.is_supported() {
@@ -167,9 +155,8 @@ mod tests {
         assert_eq!(
             SIGNATURE,
             [
-                0x50, 0x61, 0x69, 0x6E, 0x74, 0x20, 0x53, 0x68, 0x6F, 0x70, 0x20, 0x50, 0x72, 0x6F,
-                0x20, 0x49, 0x6D, 0x61, 0x67, 0x65, 0x20, 0x46, 0x69, 0x6C, 0x65, 0x0A, 0x1A, 0x00,
-                0x00, 0x00, 0x00, 0x00,
+                0x50, 0x61, 0x69, 0x6E, 0x74, 0x20, 0x53, 0x68, 0x6F, 0x70, 0x20, 0x50, 0x72, 0x6F, 0x20, 0x49, 0x6D, 0x61, 0x67, 0x65, 0x20, 0x46, 0x69, 0x6C,
+                0x65, 0x0A, 0x1A, 0x00, 0x00, 0x00, 0x00, 0x00,
             ]
         );
     }
