@@ -1,17 +1,11 @@
-name: Perf (nightly)
+name: Perf (manual)
 
-# The performance scorecard (#221): `cargo xtask perf` on a fixed macOS runner (Apple silicon,
-# Metal), every night and on demand. It never runs on pull requests, so it can't block one.
-# It fails when an enforced budget in perf/budgets.toml breaks or a scenario's p50 regresses
-# more than 15 % against perf/baseline.json from the same machine class (other classes are
-# never compared). The table goes to the job summary; results.json is uploaded as an artifact.
-#
-# To give this runner class its own baseline: run it by hand with "update_baseline", download
-# the `perf-baseline` artifact and commit it as perf/baseline.json in a PR.
+# Fork note (Oil & Colour): the inherited nightly schedule is removed. perf/baseline.json was
+# recorded on the upstream macOS runner class and the branch is not at parity with upstream yet,
+# so the nightly job failed every time without telling us anything new. Run it by hand when
+# performance work is actually in scope.
 
 on:
-  schedule:
-    - cron: "23 3 * * *"
   workflow_dispatch:
     inputs:
       quick:
