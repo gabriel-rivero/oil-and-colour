@@ -287,6 +287,16 @@ Assumed / not yet verified:
   `CARGO_PROFILE_DEV_DEBUG: 0` on the Linux test legs.
 - Dependabot is still opening daily cargo/actions update PRs; their CI runs will stay red until
   this push lands. Consider pausing it (`dependabot.yml`) while the fork is being reshaped.
+- **Actions minutes are exhausted (2026-10-30/31).** Every job on the `b838ac3` push was created
+  and then failed in 2 seconds with zero steps -- across all five workflows at the same instant.
+  That is the private-repo minute quota / spending limit, not a workflow bug: the schedules we
+  removed had burned hours a day (FreeBSD alone is "one to several hours" per run) on top of
+  25-30 minute CI runs for every dependabot PR. Options: wait for the monthly reset, set a
+  spending limit, or make the repository public (public repos get free standard runners) once the
+  history is ready to be seen.
+- **Inherited workflows disabled** (reversible, files kept): SonarCloud (needs a token we do not
+  have), Nix (not a target), Documentation (mdBook), Packaging lint. Active: CI, Release, FreeBSD,
+  Perf (manual), Windows ARM64 -- the last three are `workflow_dispatch`-only now.
 
 ## 5. Gotchas learned the hard way
 
