@@ -82,3 +82,12 @@ fork. We ship no Corel/Jasc code or assets -- only clean-room implementations fr
 
 "Paint Shop Pro", "PaintShop", "Jasc" and "Animation Shop" are trademarks of Corel/Alludo and are
 used here only descriptively, to state what this software is compatible with. See `docs/psp/VISION.md`.
+
+## Tools
+
+The current tool set is inherited from PhotoCraft and asserted against `Tool::ALL` by
+`crates/ui-egui/src/state.rs::readme_tool_list_matches_tool_all`. It still carries Photoshop names; the
+PSP tool palette replaces it in M1, and this list moves with the code until then.
+
+<h4>🧰 67 tools</h4>
+Move · Artboard · Rectangular and Elliptical Marquee · Single Row Marquee · Single Column Marquee · Lasso · Polygonal Lasso · Magnetic Lasso · Object Selection · Quick Selection · Magic Wand · Crop · Perspective Crop · Slice · Slice Select · Frame · Eyedropper · Color Sampler · Ruler · Note · Count · Remove · Spot Healing Brush · Healing Brush · Patch · Content-Aware Move · Red Eye · Brush · Pencil · Mixer Brush · Color Replacement · Clone Stamp · Pattern Stamp · History Brush · Eraser · Background Eraser · Magic Eraser · Gradient · Paint Bucket · Blur · Sharpen · Smudge · Dodge · Burn · Sponge · Pen · Freeform Pen · Curvature Pen · Add Anchor Point · Delete Anchor Point · Convert Point · Horizontal and Vertical Type · Horizontal and Vertical Type Mask · Path Selection · Direct Selection · Rectangle · Ellipse · Triangle · Polygon · Line · Custom Shape · Hand · Rotate View · Zoom

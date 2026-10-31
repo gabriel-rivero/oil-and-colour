@@ -101,13 +101,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Unused toolchains in the image (Android SDK, .NET, GHC, CodeQL) are deleted in the
-      # background: the space is free before the craft-fonts build needs it, and nothing waits.
+      # Fork note: the inherited background delete was not enough. The first main run on this
+      # repository died at link time with 66 MB free ("ld terminated with signal 7 [Bus error]").
+      # Free the image's unused toolchains synchronously and drop the swap file, so the workspace
+      # build has real headroom, and print the result so a future failure is diagnosable.
+      - name: Free disk space (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get clean
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile || true
+          docker image prune -af || true
+          df -h /
+
       - name: Install Linux system dependencies (egui/winit/rfd)
         if: runner.os == 'Linux'
         run: |
-          nohup sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
-            /opt/hostedtoolcache/CodeQL </dev/null >/dev/null 2>&1 &
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libxkbcommon-dev libwayland-dev libx11-dev libxrandr-dev libxi-dev \

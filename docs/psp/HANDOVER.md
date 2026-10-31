@@ -266,6 +266,28 @@ Assumed / not yet verified:
 
 </details>
 
+## 4a. CI state (2026-10-30)
+
+- **Nightly schedules removed** (`62ca872`): FreeBSD, Perf (nightly) and Windows ARM64 were
+  inherited from PhotoCraft and every scheduled run failed on this fork -- the FreeBSD VM never
+  passed, perf has no baseline for this branch, and the ARM64 MSI never reached the ARM64 runner.
+  All three remain available via `workflow_dispatch` (and their packaging-path PR triggers).
+- **README tool-list test fixed.** The fork's README rewrite dropped the `<h4>... tools</h4>` block
+  that `crates/ui-egui/src/state.rs::readme_tool_list_matches_tool_all` parses, which failed the
+  Windows unit leg on every run. The block is back under `## Tools`, labelled as the inherited
+  Photoshop set that M1 replaces. Verified locally: `cargo test -p photocraft-ui-egui --lib
+  readme_tool_list_matches_tool_all` passes.
+- **Executable bits restored.** Re-rooting the fork from Windows dropped the exec bit on all 15
+  tracked `*.sh` files, so the web build died with `packaging/web/package.sh: Permission denied`
+  (exit 126). They are `100755` again; `git ls-files -s '*.sh'` should never show `100644`.
+- **Linux disk headroom.** The first main run failed at link with `ld terminated with signal 7
+  [Bus error]` and `Free space left: 66 MB`. The background toolchain delete is now a synchronous
+  `Free disk space (Linux)` step that also drops the swap file and prunes Docker images, and
+  prints `df -h /` before and after. Watch the next run: if it is still tight, the next lever is
+  `CARGO_PROFILE_DEV_DEBUG: 0` on the Linux test legs.
+- Dependabot is still opening daily cargo/actions update PRs; their CI runs will stay red until
+  this push lands. Consider pausing it (`dependabot.yml`) while the fork is being reshaped.
+
 ## 5. Gotchas learned the hard way
 
 - **A VirtualBox disk can point at a deleted medium and still look like a VM.** `psp7-win2000`
