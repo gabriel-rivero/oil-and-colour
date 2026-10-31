@@ -251,3 +251,25 @@ committed host-side helpers in `docs/psp/vm-tools/`. Keep the Windows 2000 VM an
 **Consequences.** The guest's own Windows UI is Spanish while PSP's is English: never transcribe a
 Windows dialog's wording as if it were PSP's. Captures are 952x727 (the guest framebuffer), not
 1024x768.
+
+---
+
+## D15 -- CI policy for the fork: no schedules, manual platform jobs
+
+**Status:** accepted (2026-10-30)
+
+**Context.** The fork inherited PhotoCraft's workflow set, including nightlies for FreeBSD (a VM
+build of one to several hours), perf and Windows ARM64, plus SonarCloud, Nix, mdBook and packaging
+lint on every push. Every scheduled run failed here, and the minutes they burned exhausted the
+private repository's Actions quota -- after which every job was created and failed in two seconds
+with zero steps.
+
+**Decision.** No schedule: triggers in this repository. CI runs on push and pull requests only;
+FreeBSD, perf and Windows ARM64 stay as workflow_dispatch (plus their packaging-path PR
+triggers). SonarCloud, Nix, Documentation and Packaging lint are disabled as workflows until
+there is a reason and a secret for them. Dependabot stays under review while minutes are scarce.
+
+**Consequences.** The fork is not woken up daily by jobs it cannot pass. Platform coverage is
+deliberate, not ambient. When the repository goes public, free standard runners make a wider
+matrix affordable again -- revisit this then, but still without nightlies unless a result actually
+changes what we do.

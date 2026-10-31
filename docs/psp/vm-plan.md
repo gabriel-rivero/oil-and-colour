@@ -225,6 +225,11 @@ samples, not as an image asset).
 
 ## 8. Corpus and other hostages of the same VM trip
 
+**Status 2026-10-30:** the twelve images Jasc shipped with PSP 7.04 are already out, extracted
+offline from the powered-off VDI with 7-Zip (`7z x "Windows XP-disk001.vdi" -r -ir!*.psp`), and
+all parse. The matrix below still has to be generated in the guest. The method works without the
+guest password; the VM only needs to be off, so power it down, read the VDI, power it back on.
+
 Collect while the VM exists, so we do not have to go back:
 
 - `.psp` files saved **by PSP 7** across the format's feature matrix: 8/16-bit, greyscale, palette,
@@ -414,7 +419,8 @@ What the first pass taught:
   a `keyboardputstring` backslash becomes another glyph, and a save dialog silently accepted
   `C:\corpus'rgb-300` instead of `C:\corpus\rgb-300`. Type file names without punctuation (plain
   letters and digits, into My Documents) and move files out by other means; do not try to fight the
-  layout.
+  layout. (The file with the stray quote was not present in the disk image on 2026-10-30; the
+  shipped samples were, and those are what the corpus uses for now.)
 - The guest account is called **`Windows XP VBOX`** (seen at the cmd prompt). `guestcontrol` still
   fails for every password we tried, so use `screenshotpng` + scancodes, or power the VM off and read
   files out of the VDI with 7-Zip.

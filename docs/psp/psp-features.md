@@ -135,6 +135,11 @@ Contents, Index, Tutorials, About. **[build]** (our docs)
 | EXR | [base] | [base] | P2 |
 | PDF export | [base] print | P2 |
 
+Status 2026-10-30 for the first row: the **container is read** -- signature, header, block walker
+and typed block prefixes pass on twelve real PSP 7.04 files (`crates/psp-format`). Palette, layer
+and channel *decoding* (and therefore "full: layers, masks, alpha") is still ahead, so the row
+describes the target, not the current state.
+
 ## 6. Optimizers and wizards
 
 | Feature | Status | Prio |

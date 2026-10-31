@@ -1,7 +1,7 @@
 # Handover
 
-Last updated: **2026-10-25** (end of day: PSP 7.04 running in a Windows XP guest, the whole menu tree
-captured and transcribed, `psp-format` crate landed). Next session starts at section 4.
+Last updated: **2026-10-30** (CI schedules removed and failures diagnosed/ fixed; the PSP 7 corpus
+extracted offline and parsing green). Next session starts at section 4.
 Read this first, then `docs/psp/VISION.md`, then `docs/psp/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
@@ -22,12 +22,18 @@ Decided (see `docs/psp/decisions.md`):
 - Read PSP formats broadly, write PSP 7-compatible narrowly (D11).
 - **Reference guest is Windows XP, not Windows 2000** (D14, 2026-10-25); PSP 7.04 is installed
   there and snapshot `psp7-installed` exists.
+- **No scheduled CI; platform jobs are manual** (D15, 2026-10-30), after the nightlies failed daily
+  and exhausted the private repo's Actions minutes.
 
 Done on 2026-10-25 (all committed):
 
 - `crates/psp-format` -- standalone L0 crate: signature, file header (format versions 3-7), the
   `~BK` block walker, typed prefixes for image attributes / composite / JPEG / layer info.
-  47 tests; `clippy -D warnings`, `cargo xtask layers` and the wasm check pass. No pixel decoding.
+  48 tests (15 unit, 30 synthetic, 1 corpus over 12 real files, 2 doctests); `clippy -D warnings`,
+  `cargo xtask layers` and the wasm check pass. No pixel decoding.
+- **Real PSP 7 corpus** (2026-10-30): the twelve sample images shipped with PSP 7.04, extracted from
+  the guest's VDI offline with 7-Zip (no password, no boot). All parse as format 5.0, LZ77, 1-17
+  layers; the first time the parser met files PSP actually wrote. In `corpus/psp7/` (gitignored).
 - Jasc Paint Shop Pro 7.04 installed in a Windows XP VirtualBox guest, driven entirely from the
   host; snapshot `psp7-installed`; capture index at `docs/psp/psp7-ui-index.md`.
 - **`docs/psp/menu-tree.psp7.md`: the observed menu tree.** 12 menus, 153 items, 32 separators,
@@ -36,8 +42,9 @@ Done on 2026-10-25 (all committed):
   Objects > Distribute/Make Same Size, Effects > Plug-in Filters).
 - Host-side capture tooling committed in `docs/psp/vm-tools/` (`vm-keys.ps1`, `capture-flyout.ps1`),
   with the lessons that made it work in `vm-plan.md` section 12.3.
-- Two `.psp` files **saved by PSP itself** in the guest (`rgbtest` in My Documents,
-  `C:\corpus'rgb-300`) -- **not extracted yet**, so the parser has still never seen a real file.
+- ~~Two `.psp` files saved by PSP itself in the guest~~ **Superseded 2026-10-30:** the guest image
+  contained the twelve shipped PSP 7.04 samples, which are now extracted and parsing; the two
+  generated files (`rgbtest`, `rgb-300`) were not in the image and still need regenerating.
 
 ## 2. Machine state
 
@@ -147,7 +154,8 @@ Verified:
   was needed. The guest is **Windows XP Professional SP3 (Spanish UI) with Guest Additions 6.1.10**
   (`guestproperty enumerate` reports VBoxService, VBoxSF and VBoxVideo); `guestcontrol` still needs
   the account credentials, which we do not have, so all driving is scancodes + screenshots.
-- `crates/psp-format` parses the container: 47 tests green, `cargo xtask layers` accepts it as
+- `crates/psp-format` parses the container: 48 tests green (including a 12-file real corpus),
+  `cargo xtask layers` accepts it as
   standalone L0, clippy `-D warnings` clean, `wasm32-unknown-unknown` checks.
 - **The PSP 7 menu tree is now an observed fact**, not a guess: twelve menus, one of which (Help)
   has no submenu, plus ~30 flyouts, captured at 952x727 from the running application.
@@ -167,7 +175,7 @@ Assumed / not yet verified:
 
 ## 4. Next actions, in order
 
-**Tomorrow, in this order.** (History below is kept for the record.)
+**Next, in this order (2026-10-30).** (History below is kept for the record.)
 
 1. ~~**Unblock the corpus.**~~ **Done 2026-10-30, offline.** The guest was powered off and its
    `Windows XP-disk001.vdi` read directly with 7-Zip
@@ -255,7 +263,8 @@ Assumed / not yet verified:
       Windows XP guest, and more than planned: all twelve menus, every first-level flyout, New Image
       and About. See `docs/psp/vm-plan.md` section 12 and `docs/psp/psp7-ui-index.md`.
 6. ~~Create `crates/psp-format` skeleton~~ **Done 2026-10-25.** Signature, header (format 3-7),
-   the `~BK` walker, typed block prefixes; 47 tests; registered as a standalone L0 crate.
+   the `~BK` walker, typed block prefixes; 47 tests at the time (48 with the corpus test);
+   registered as a standalone L0 crate.
 7. **Transcribe the captured menus** into `docs/psp/menu-tree.psp7.md` (the file
    `psp_menu_catalog.rs` will be generated from), then do the remaining capture passes on the same
    VM: selection active, tool options, palettes, dialogs, window metrics.
@@ -377,18 +386,21 @@ Assumed / not yet verified:
    `workflow`). The fork is re-rooted, so the repo is now the fork itself.
 3. **Target hardware floor.** "Runs on a 2015 laptop with Intel HD" vs "modern integrated GPU"?
    This sets the performance budget and the GPU fallback work.
-4. **Corpus sourcing.** Are you comfortable asking the PSP community for donated files, or do we
-   generate everything in a VM from the archive.org PSP 7 ISO?
+4. **Corpus sourcing.** Partly answered: the twelve samples Jasc shipped are extracted and are ours
+   to read locally (not to redistribute), and the offline VDI method means no guest password is
+   needed. Still open: whether to regenerate the full matrix in the guest (16-bit, greyscale,
+   palette, masks, alpha, selections, text, tubes) and whether to ask the community for donated
+   files with written permission.
 5. **Scope of "nearly identical".** Do we reproduce PSP's 256-colour toolbar artwork era look, or
    a modern flat take on the same layout? (Recommendation: same layout and behaviour, modern
    rendering, our own icons.)
 6. **Time budget.** Part-time solo (roadmap estimates assume ~20 h/week), or is this meant to be
    an agent-driven sprint?
 7. **The `Windows XP` guest's password.** The account is `Windows XP VBOX`; `guestcontrol` rejects
-   every password tried, so file copy and scripted runs are unavailable and everything is driven by
-   scancodes and screenshots. Either give the password (or add a dedicated account we may use) or
-   accept that corpus files are extracted by powering the VM off and reading the VDI with 7-Zip.
-   This is the only thing blocking step 1 of section 4.
+   every password tried, so scripted runs and direct file copy are unavailable and the UI is driven
+   by scancodes and screenshots. **No longer blocks the corpus:** the VDI can be read offline with
+   7-Zip while the VM is off (done 2026-10-30). A password would still be the cheapest way to
+   script dialog capture and copy files without powering the guest down.
 
 ## 7. File map
 

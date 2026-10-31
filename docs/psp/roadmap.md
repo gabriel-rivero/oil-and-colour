@@ -51,6 +51,7 @@ item dispatches (or is disabled with a tooltip "not yet implemented").
 
 - `psp-format` crate: header, blocks, palette, layers, masks, alpha, RLE + LZ77 + raw.
 - Corpus: 30+ real files across PSP 5-9 (donated or generated in a VM), plus synthetic fixtures.
+  Started 2026-10-30 with the twelve PSP 7.04 samples shipped with the application, all parsing.
 - Open `.psp` from File > Open and the CLI; composite + layer list correct in the UI.
 - Round-trip test against our own writer once it exists.
 
@@ -139,20 +140,26 @@ notes state exactly what is and is not at parity.
    the host by `docs/psp/vm-tools/`. Capture pass 1 is complete (menu bar with and without a
    document, all 12 menus, every first-level flyout, New Image and About); index in
    `docs/psp/psp7-ui-index.md`. Still to do on the same VM: the selection pass, tool options,
-   palettes, dialogs, window metrics, and the `.psp` corpus.
+   palettes, dialogs, window metrics, and the generated corpus matrix (the shipped samples are
+   already out; see item 9).
 7. ~~Stand up the `psp-format` skeleton~~ **Done 2026-10-25.** `crates/psp-format` (standalone L0,
    registered in `xtask/src/layers.rs`): 32-byte signature + 36-byte header for format versions
    3-7, the `~BK` block walker with the legacy 3.0 header, typed prefixes for image attributes,
-   composite/JPEG info and layer info; 47 tests, clippy/layers/wasm green. No pixel decoding yet.
+   composite/JPEG info and layer info; 48 tests (47 + a 12-file real corpus), clippy/layers/wasm
+   green. No pixel decoding yet.
 8. ~~Transcribe the menu tree~~ **Done 2026-10-25**: `docs/psp/menu-tree.psp7.md` (12 menus, 153
    items, 32 separators, flyouts inlined, enabled states measured). Next: generate
    `crates/ui-egui/src/psp_menu_catalog.rs` from it, with a test that keeps the two in agreement.
-9. Acquire corpus: files saved by the guest itself are ours; ask the PSP community for donated
-   `.psp` files (with written permission) for anything from other machines. Two files have been
-   saved by PSP 7 in the guest and still need extracting (blocked on the guest password, see
-   `HANDOVER.md` 6.7).
+9. ~~Acquire corpus~~ **Partly done 2026-10-30.** The twelve PSP 7.04 sample images shipped with
+   the application were extracted offline from the guest VDI with 7-Zip (no password, no boot) and
+   all parse; `tests/corpus.rs` guards them. Still open: generate the feature matrix in the guest
+   (16-bit, greyscale, palette, masks, alpha, selections, text, tubes) and decide whether to ask
+   the community for donated files with written permission.
 10. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).
-11. Set up CI (GitHub Actions: check, layers, tests, wasm, snapshots) on the fork.
+11. CI on the fork: workflows exist and the fork-specific failures are fixed (README tool-list
+    test, lost exec bits, Linux disk), and the inherited nightly schedules are removed. **Blocked
+    on the private-repo Actions minute quota** (2026-10-30), so nothing runs until the monthly
+    reset, a spending limit, or a public repo.
 
 ## Risks and mitigations
 
