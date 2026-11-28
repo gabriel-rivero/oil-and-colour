@@ -443,9 +443,9 @@ mod tests {
     }
 
     #[test]
-    fn mapped_ids_are_live_commands() {
+    fn command_rows_resolve() {
         for entry in PSP_CATALOG {
-            if entry.id == "---" || entry.id.starts_with("psp.") {
+            if entry.id == "---" || matches!(entry.kind, PspKind::Submenu | PspKind::WindowListEntry) {
                 continue;
             }
             let live =
