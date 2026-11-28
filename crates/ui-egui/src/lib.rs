@@ -177,6 +177,7 @@ pub mod press_menu;
 mod pressure_curve_ui;
 pub mod props_layout;
 pub mod proxy;
+pub mod psp_menu_catalog;
 pub mod puppet_ui;
 pub mod quick_pick;
 pub mod rasterize_prompt;

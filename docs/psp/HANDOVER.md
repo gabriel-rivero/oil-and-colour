@@ -1,7 +1,8 @@
 # Handover
 
-Last updated: **2026-10-30** (CI schedules removed and failures diagnosed/ fixed; the PSP 7 corpus
-extracted offline and parsing green). Next session starts at section 4.
+Last updated: **2026-11-27** (PSP menu catalog generated from the transcribed tree and guarded by
+`cargo xtask psp-catalog`; the desktop toolchain was reinstalled after the NVMe upgrade). Next
+session starts at section 4.
 Read this first, then `docs/psp/VISION.md`, then `docs/psp/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
@@ -46,19 +47,28 @@ Done on 2026-10-25 (all committed):
   contained the twelve shipped PSP 7.04 samples, which are now extracted and parsing; the two
   generated files (`rgbtest`, `rgb-300`) were not in the image and still need regenerating.
 
+Done on 2026-11-27 (committed):
+
+- `crates/ui-egui/src/psp_menu_catalog.rs`: the PSP 7 tree as typed data (185 rows), generated
+  from `docs/psp/menu-tree.psp7.md` by `cargo xtask psp-catalog [--check]`, with tests for tree
+  agreement, live mapped ids and dynamic-label templates.
+- Desktop toolchain rebuilt after the NVMe upgrade: Rust 1.100.1 (MSVC) plus wasm target, Visual
+  Studio Build Tools 17.14.45, cargo-nextest 0.9.146, trunk 0.21.14, cargo-fuzz 0.13.2, mdbook
+  0.4.52 and Python 3.13.17. Workspace check, clippy, fmt, layers, wasm and 1,704 tests green.
+
 ## 2. Machine state
 
 ### Desktop (this machine, Windows, `DESKTOP\gabri`, tailnet `100.94.212.71`)
 
-Project directory: `C:\Users\gabri\projects\paintshop-rs\`
+Project directory: `C:\Users\gabri\projects\oil-and-colour\`
 
 | Item | State |
 |---|---|
-| Rust | rustup **1.99.1** (msvc), `%USERPROFILE%\.cargo` -- installed 2026-10-21 |
-| C++ linker | **VS 2022 Build Tools** 17.14.42, VCTools / MSVC 14.44.35207 -- installed 2026-10-21 |
+| Rust | rustup **1.100.1** (msvc) plus `wasm32-unknown-unknown`, `%USERPROFILE%\.cargo` -- reinstalled 2026-11-27 |
+| C++ linker | **VS 2022 Build Tools** 17.14.45, VCTools / MSVC 14.44.35207, Windows SDK 10.0.26100 -- reinstalled 2026-11-27 |
 | PhotoCraft base | **The repo is now the fork**: `Cargo.toml`, `crates/`, `apps/` at the root @ `38bc5e916c4d0d8536d8d81f2a4d3f2950b4c749`; `vendor/` clone deleted 2026-10-21 |
 | Reference PDFs | `docs/psp/reference/` (3 specs + 2 manuals), gitignored |
-| Build status | **Unblocked and verified 2026-10-21 evening (after reboot)** -- see below |
+| Build status | **Verified 2026-11-27 on the fresh install**: check, clippy, fmt, layers, wasm and 1,704 tests; see the 2026-11-27 list above |
 | GPU | NVIDIA RTX 4060 Ti, DX12 (wgpu), 7949 MB video memory, ~93 fps idle |
 | Virtualization | **SVM on**, VBS off. VirtualBox 7.2.22 runs accelerated guests (verified 2026-10-22). **The live reference VM is `Windows XP`** (PSP 7.04 installed, snapshot `psp7-installed`, 2026-10-25); the Windows 2000 VM `psp7-win2000` is a dead end kept for reference (`vm-plan.md` 12.1) |
 | VM install media | `docs/psp/reference/vm/Win2kProSP4en-US.iso` + `PSP704_AE.iso`, fetched from archive.org 2026-10-22, hashes verified against the items (`docs/psp/vm-images.md`) |
@@ -200,9 +210,12 @@ Assumed / not yet verified:
 4. **Window metrics**: measure menu font/height, palette title bars, toolbar buttons, palette
    widths from the existing captures (pixel measurement, not new screenshots) and append a
    "Metrics" section to `docs/psp/menu-tree.psp7.md`.
-5. **Generate `crates/ui-egui/src/psp_menu_catalog.rs`** from the transcribed tree: exact ids for
-   items that map to an upstream command, `psp.*` stubs returning "unsupported" for the rest, and a
-   test that the file and `menu-tree.psp7.md` agree (same order, same labels).
+5. ~~**Generate `crates/ui-egui/src/psp_menu_catalog.rs`** from the transcribed tree~~ **Done
+   2026-11-27.** 185 rows (153 items, 32 separators) with exact ids for rows that already have an
+   engine or shell command, `psp.*` ids for the rest, and templates for the dynamic rows.
+   `cargo xtask psp-catalog` regenerates it from `docs/psp/menu-tree.psp7.md`; `--check` fails when
+   stale; three tests keep it honest (tree agreement, mapped ids live, templates present). Still
+   open: register the `psp.*` stubs so every row dispatches with an "unsupported" error.
 6. Then the roadmap's M1 work proper: replace Photoshop's menus with PSP's, remap shortcuts, theme.
 
 <details>
