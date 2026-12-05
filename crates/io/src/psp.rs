@@ -10,7 +10,7 @@
 //! art media) are reported in `warnings`, not silently dropped.
 
 use photocraft_color::{BlendMode, ColorMode, PixelFormat, SampleType};
-use photocraft_doc::{Document, Layer, LayerContent, LayerMask};
+use photocraft_doc::{AlphaChannel, Document, Layer, LayerContent, LayerMask};
 use photocraft_geom::{Rect, Size};
 use photocraft_raster::{Interrupt, Surface};
 
@@ -85,6 +85,32 @@ pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<Im
             layer.mask = Some(LayerMask { surface, enabled: true, linked: true, density: 1.0, feather: 0.0 });
         }
         document.layers.push(layer);
+    }
+
+    for alpha in psp_format::decode_alpha_channels(&parsed).map_err(|error| invalid(error.to_string()))? {
+        let Some(rect) = geom_rect(alpha.rect) else { continue };
+        let Some(len) = (rect.width() as usize).checked_mul(rect.height() as usize) else { continue };
+        if alpha.samples.len() != len {
+            warnings.push(format!("alpha channel \"{}\" has the wrong number of samples and was skipped", alpha.name));
+            continue;
+        }
+        total_bytes = total_bytes.checked_add(len).ok_or_else(|| invalid("decoded pixels exceed the 1 GiB limit"))?;
+        if total_bytes > MAX_PIXEL_BYTES {
+            return Err(invalid("decoded pixels exceed the 1 GiB limit"));
+        }
+        let mut surface = Surface::with_default(PixelFormat::GRAY8, &[0.0]);
+        surface.write_interleaved(rect, &alpha.samples);
+        surface.prune();
+        document.channels.push(AlphaChannel::new(alpha.name, surface));
+    }
+    if let Some(selection) = psp_format::decode_selection(&parsed).map_err(|error| invalid(error.to_string()))?
+        && let Some(rect) = geom_rect(selection.rect)
+        && selection.samples.len() == (rect.width() as usize).saturating_mul(rect.height() as usize)
+    {
+        let mut surface = Surface::with_default(PixelFormat::GRAY8, &[0.0]);
+        surface.write_interleaved(rect, &selection.samples);
+        surface.prune();
+        document.selection = Some(surface);
     }
 
     if document.layers.is_empty() {

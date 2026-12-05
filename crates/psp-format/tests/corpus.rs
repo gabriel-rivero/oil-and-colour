@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use psp_format::{BlockKind, GeneralImageAttributes, decode_composite, decode_layers, parse};
+use psp_format::{BlockKind, GeneralImageAttributes, decode_alpha_channels, decode_composite, decode_layers, decode_selection, parse};
 
 fn collect(dir: &Path, found: &mut Vec<PathBuf>) {
     let entries = match std::fs::read_dir(dir) {
@@ -98,6 +98,17 @@ fn real_psp7_files_decode_pixels() {
             let (w, h) = layer.dimensions().unwrap_or_else(|| panic!("{}: layer {} dimensions", path.display(), layer.name));
             assert_eq!(rgba.len(), (w as usize) * (h as usize) * 4, "{}: layer {} bytes", path.display(), layer.name);
             assert!(!layer.name.is_empty(), "{}: every stored layer has a name", path.display());
+        }
+
+        let channels = decode_alpha_channels(&file).unwrap_or_else(|error| panic!("{}: alpha channels: {error}", path.display()));
+        for channel in &channels {
+            let area = (channel.rect.width().max(0) as usize).saturating_mul(channel.rect.height().max(0) as usize);
+            assert_eq!(channel.samples.len(), area, "{}: alpha channel {} bytes", path.display(), channel.name);
+        }
+        let selection = decode_selection(&file).unwrap_or_else(|error| panic!("{}: selection: {error}", path.display()));
+        if let Some(selection) = selection {
+            let area = (selection.rect.width().max(0) as usize).saturating_mul(selection.rect.height().max(0) as usize);
+            assert_eq!(selection.samples.len(), area, "{}: selection bytes", path.display());
         }
     }
 }

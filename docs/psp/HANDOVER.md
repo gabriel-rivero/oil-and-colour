@@ -29,16 +29,17 @@ Done on 2026-12-05 (all committed):
 
 - **`.psp` pixels decode.** `crates/psp-format` now decompresses RLE, PNG-style LZ77 and JPEG
   composites and decodes the composite image plus every raster layer's colour, transparency
-  (folded into alpha) and user mask, at 1/4/8/24-bit, with palette expansion. All twelve corpus
-  files decode; decoded composites match PSP's own rendering by eye.
+  (folded into alpha) and user mask, at 1/4/8/24-bit, with palette expansion, plus the stored
+  selection and alpha channels. All twelve corpus files decode; decoded composites match PSP's own
+  rendering by eye.
 - **File > Open reads `.psp`.** `crates/io/src/psp.rs` builds a document with each raster layer's
-  name, rectangle, opacity, blend mode, visibility and mask; vector/adjustment/group layers are
-  skipped with a warning; a file with no raster layer opens from its composite. The open dialog
-  lists "Paint Shop Pro", and Save As defaults to `.pcraft` (PSP export is M3).
+  name, rectangle, opacity, blend mode, visibility and mask, the file's alpha channels and its
+  selection; vector/adjustment/group layers are skipped with a warning; a file with no raster layer
+  opens from its composite. The open dialog lists "Paint Shop Pro", and Save As defaults to
+  `.pcraft` (PSP export is M3).
 - Verified end to end: all twelve corpus files open through `photocraft-cli info/convert`;
   `Collage.psp` brings in 8 layers with correct placement, opacities and blend modes.
-- **The PSP menu catalog.** `crates/ui-egui/src/psp_menu_catalog.rs` holds all 185 transcribed
-  rows (12 menus: labels, shortcuts, kinds, separators, greyed state), mapping items whose command
+- **The PSP menu catalog.** `crates/ui-egui/src/psp_menu_catalog.rs` holds all 185 transcribed  rows (12 menus: labels, shortcuts, kinds, separators, greyed state), mapping items whose command
   exists to engine ids and the rest to `psp.` stubs; a unit test re-parses
   `docs/psp/menu-tree.psp7.md` and fails on any drift. The menus are not swapped into the shell
   yet.

@@ -31,9 +31,10 @@
 //!   blending, flags, mask fields and blend ranges.
 //! * [`decode_composite`] returns the full-size merged image as straight RGBA8,
 //!   and [`decode_layers`] returns every raster layer with its transparency
-//!   folded into alpha and its user mask kept apart. Channel streams are
-//!   decompressed (none, RLE, PNG-style LZ77) and JPEG composites are decoded
-//!   with `zune-jpeg`.
+//!   folded into alpha and its user mask kept apart. [`decode_selection`] and
+//!   [`decode_alpha_channels`] return the document's stored selection and alpha
+//!   channels. Channel streams are decompressed (none, RLE, PNG-style LZ77) and
+//!   JPEG composites are decoded with `zune-jpeg`.
 //!
 //! ## What is deliberately not implemented
 //!
@@ -98,7 +99,7 @@ mod info;
 mod reader;
 
 pub use block::{BLOCK_SIGNATURE, Block, BlockKind};
-pub use decode::{DecodedComposite, DecodedLayer, DecodedMask, MAX_PIXELS, decode_composite, decode_layers};
+pub use decode::{DecodedAlphaChannel, DecodedComposite, DecodedLayer, DecodedMask, MAX_PIXELS, decode_alpha_channels, decode_composite, decode_layers, decode_selection};
 pub use error::Error;
 pub use header::{FILE_HEADER_LEN, FileHeader, SIGNATURE, SIGNATURE_LEN, Version};
 pub use info::{

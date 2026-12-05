@@ -67,13 +67,13 @@ Exit: a real PSP 7 file with layers/masks opens with correct pixels (compared ag
 render), no panic on truncated/fuzzed input, and the crate passes `cargo xtask layers`.
 
 Status 2026-12-05: **pixels decode and `.psp` opens in the app.** `psp-format` decodes the
-full-size composite (LZ77, RLE and JPEG; 1/4/8/24-bit samples, palette expansion) and every raster
-layer's colour, transparency and user-mask channels. All twelve corpus files open through
-`photocraft-io` (`File > Open`, `photocraft-cli convert/info`) with their layers, names, opacity,
-blend modes and visibility; composites were checked by eye against PSP's own rendering (Guitar,
-Collage). Still open for M2's exit: masks and palette/16-bit files are untested against real
-documents (no such file in the corpus yet), vector/adjustment layers are skipped with a warning,
-and PSP export is M3.
+full-size composite (LZ77, RLE and JPEG; 1/4/8/24-bit samples, palette expansion), every raster
+layer's colour, transparency and user-mask channels, and the stored selection and alpha channels.
+All twelve corpus files open through `photocraft-io` (`File > Open`, `photocraft-cli convert/info`)
+with their layers, names, opacity, blend modes and visibility, plus their alpha channels; composites
+were checked by eye against PSP's own rendering (Guitar, Collage). Still open for M2's exit: masks
+and palette/16-bit files are untested against real documents (no such file in the corpus yet),
+vector/adjustment layers are skipped with a warning, and PSP export is M3.
 
 ## M3 -- Save like it is 2001: `.psp` write (2-3 weeks)
 

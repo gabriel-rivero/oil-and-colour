@@ -82,6 +82,17 @@ pub struct DecodedMask {
     pub samples: Vec<u8>,
 }
 
+/// One stored alpha channel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DecodedAlphaChannel {
+    /// Name as stored (lossy UTF-8 for display).
+    pub name: String,
+    /// Document position of the channel samples.
+    pub rect: Rect,
+    /// One 8-bit sample per pixel, row-major, `rect` sized.
+    pub samples: Vec<u8>,
+}
+
 /// One decoded layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DecodedLayer {
@@ -167,8 +178,7 @@ pub fn decode_composite(file: &File<'_>) -> Result<Option<DecodedComposite>, Err
 ///
 /// Formats before 4.0 store a different layer chunk layout and are refused with
 /// [`Error::VersionTooOld`].
-pub fn decode_layers(file: &File<'_>) -> Result<Vec<DecodedLayer>, Error> {
-    let Some(bank) = file.find(BlockKind::LayerBank) else {
+pub fn decode_layers(file: &File<'_>) -> Result<Vec<DecodedLayer>, Error> {    let Some(bank) = file.find(BlockKind::LayerBank) else {
         return Ok(Vec::new());
     };
     let version = file.version();
@@ -192,6 +202,106 @@ pub fn decode_layers(file: &File<'_>) -> Result<Vec<DecodedLayer>, Error> {
         layers.push(decode_layer(&block, &info, compression, bit_depth, palette.as_deref(), version)?);
     }
     Ok(layers)
+}
+
+/// Decodes the stored selection mask, when the file has one (7.0 §6.11).
+///
+/// Selections are 8-bit greyscale bitmaps: 255 is selected, 0 is not.
+pub fn decode_selection(file: &File<'_>) -> Result<Option<DecodedMask>, Error> {
+    let Some(block) = file.find(BlockKind::Selection) else {
+        return Ok(None);
+    };
+    let version = file.version();
+    if version.major < 4 {
+        return Err(Error::VersionTooOld { what: "selection decoding", required: 4, major: version.major });
+    }
+    const WHAT: &str = "selection information chunk";
+    let compression = general_compression(file)?;
+    let mut cursor = Cursor::new(block.payload, WHAT);
+    let chunk_size = cursor.u32()?;
+    check_chunk(WHAT, chunk_size, block.payload.len(), 36)?;
+    let selection_rect = cursor.rect()?;
+    let saved_rect = cursor.rect()?;
+    let (width, height) = positive_dimensions("selection", saved_rect.width().try_into().unwrap_or(i32::MIN), saved_rect.height().try_into().unwrap_or(i32::MIN))?;
+
+    let bitmap_at = usize::try_from(chunk_size).unwrap_or(usize::MAX);
+    let bitmap = block.payload.get(bitmap_at..).ok_or(Error::Unsupported { what: WHAT, detail: "the selection chunk ends past its block" })?;
+    let mut bitmap_cursor = Cursor::new(bitmap, "selection channel chunk");
+    let bitmap_chunk_size = bitmap_cursor.u32()?;
+    let _bitmap_count = bitmap_cursor.u16()?;
+    let _channel_count = bitmap_cursor.u16()?;
+    check_chunk("selection channel chunk", bitmap_chunk_size, bitmap.len(), 8)?;
+
+    let at = bitmap_at.saturating_add(usize::try_from(bitmap_chunk_size).unwrap_or(usize::MAX));
+    let channel = Block::parse_at(block.payload, at, version)?;
+    if channel.kind != BlockKind::Channel {
+        return Err(Error::WrongBlockKind { expected: BlockKind::Channel, found: channel.kind });
+    }
+    let decoded = decode_channel(&channel, compression, width, height, 8, "selection")?;
+    Ok(Some(DecodedMask { rect: placed(selection_rect, saved_rect), samples: decoded.samples }))
+}
+
+/// Decodes every stored alpha channel (7.0 §6.12), in file order.
+pub fn decode_alpha_channels(file: &File<'_>) -> Result<Vec<DecodedAlphaChannel>, Error> {
+    let Some(bank) = file.find(BlockKind::AlphaBank) else {
+        return Ok(Vec::new());
+    };
+    let version = file.version();
+    if version.major < 4 {
+        return Err(Error::VersionTooOld { what: "alpha channel decoding", required: 4, major: version.major });
+    }
+    let compression = general_compression(file)?;
+    const WHAT: &str = "alpha bank information chunk";
+    let mut cursor = Cursor::new(bank.payload, WHAT);
+    let chunk_size = cursor.u32()?;
+    let count = cursor.u16()?;
+    check_chunk(WHAT, chunk_size, bank.payload.len(), 6)?;
+
+    let mut channels = Vec::new();
+    let mut at = usize::try_from(chunk_size).unwrap_or(usize::MAX);
+    for _ in 0..count {
+        let block = Block::parse_at(bank.payload, at, version)?;
+        if block.kind != BlockKind::AlphaChannel {
+            return Err(Error::WrongBlockKind { expected: BlockKind::AlphaChannel, found: block.kind });
+        }
+        at = block.end();
+        channels.push(decode_alpha_channel(&block, compression, version)?);
+    }
+    Ok(channels)
+}
+
+fn decode_alpha_channel(block: &Block<'_>, compression: Compression, version: Version) -> Result<DecodedAlphaChannel, Error> {
+    const WHAT: &str = "alpha channel information chunk";
+    let mut cursor = Cursor::new(block.payload, WHAT);
+    let chunk_size = cursor.u32()?;
+    let name_len = cursor.u16()?;
+    let name = cursor.take(usize::from(name_len))?;
+    let rect = cursor.rect()?;
+    let saved_rect = cursor.rect()?;
+    check_chunk(WHAT, chunk_size, block.payload.len(), 44)?;
+    let (width, height) = positive_dimensions("alpha channel", saved_rect.width().try_into().unwrap_or(i32::MIN), saved_rect.height().try_into().unwrap_or(i32::MIN))?;
+
+    let bitmap_at = usize::try_from(chunk_size).unwrap_or(usize::MAX);
+    let bitmap = block.payload.get(bitmap_at..).ok_or(Error::Unsupported { what: WHAT, detail: "the alpha channel chunk ends past its block" })?;
+    let mut bitmap_cursor = Cursor::new(bitmap, "alpha channel chunk");
+    let bitmap_chunk_size = bitmap_cursor.u32()?;
+    let _bitmap_count = bitmap_cursor.u16()?;
+    let _channel_count = bitmap_cursor.u16()?;
+    check_chunk("alpha channel chunk", bitmap_chunk_size, bitmap.len(), 8)?;
+
+    let at = bitmap_at.saturating_add(usize::try_from(bitmap_chunk_size).unwrap_or(usize::MAX));
+    let channel = Block::parse_at(block.payload, at, version)?;
+    if channel.kind != BlockKind::Channel {
+        return Err(Error::WrongBlockKind { expected: BlockKind::Channel, found: channel.kind });
+    }
+    let decoded = decode_channel(&channel, compression, width, height, 8, "alpha channel")?;
+    Ok(DecodedAlphaChannel { name: String::from_utf8_lossy(name).into_owned(), rect: placed(rect, saved_rect), samples: decoded.samples })
+}
+
+/// The compression every document channel except the composite images uses.
+fn general_compression(file: &File<'_>) -> Result<Compression, Error> {
+    let attributes = file.image_attributes()?.ok_or(Error::Unsupported { what: "channel compression", detail: "the file has no general image attributes block" })?;
+    Ok(Compression::from_raw(attributes.compression))
 }
 
 /// Where the bank info chunk ends and how many entries follow.

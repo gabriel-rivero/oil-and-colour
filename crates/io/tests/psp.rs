@@ -57,6 +57,21 @@ fn real_psp7_files_open_as_documents() {
 }
 
 #[test]
+fn landscape_with_tree_keeps_its_alpha_channels() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/psp7/Archivos de programa/Jasc Software Inc/Paint Shop Pro 7/Images/Landscape with Tree.psp");
+    if !path.is_file() {
+        eprintln!("skipping: {} is absent", path.display());
+        return;
+    }
+    let bytes = std::fs::read(&path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
+    let imported = import("Landscape with Tree.psp", &bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    assert_eq!(imported.document.channels.len(), 8);
+    assert_eq!(imported.document.channels[0].name, "Transparency");
+    assert_eq!(imported.document.channels[7].name, "Alpha Channel 4");
+}
+
+#[test]
 fn collage_psp_keeps_its_raster_layers() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/psp7/Archivos de programa/Jasc Software Inc/Paint Shop Pro 7/Images/Collage.psp");
     if !path.is_file() {

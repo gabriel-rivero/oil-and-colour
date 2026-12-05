@@ -23,6 +23,7 @@ alpha and user masks kept apart. See `docs/psp/architecture.md`.
 | `Rect`, `Compression`, `ResolutionMetric`, `LayerType`, `BlendRange` | the small value types those accessors need | 3.0 §4.2/§4.3; 7.0 §5.2/§5.3 |
 | `decode_composite`, `DecodedComposite` | the largest full-size composite image in the composite image bank as straight RGBA8; RLE, LZ77 and JPEG composites, 1/4/8/24-bit samples, palette expansion | 4.0 §5.4.6–§5.4.8, §6.7; 7.0 §5.4.6–§5.4.8, §6.7 |
 | `decode_layers`, `DecodedLayer`, `DecodedMask` | every raster layer's colour bitmap, transparency mask (as alpha) and user mask, with name, document rectangle, opacity, blend mode and visibility | 4.0 §5.4.8, §6.10; 7.0 §5.4.8, §6.10 |
+| `decode_selection`, `decode_alpha_channels`, `DecodedAlphaChannel` | the stored selection mask and every alpha channel, 8-bit, at their document rectangles | 4.0 §6.11–§6.12; 7.0 §6.11–§6.12 |
 
 Every parsed block also exposes `offset`, `header_len`, `payload_offset()`,
 `end()`, `raw_type` and the raw `payload`, so a caller can keep walking
