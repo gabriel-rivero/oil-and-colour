@@ -58,6 +58,15 @@ item dispatches (or is disabled with a tooltip "not yet implemented").
 Exit: a real PSP 7 file with layers/masks opens with correct pixels (compared against a reference
 render), no panic on truncated/fuzzed input, and the crate passes `cargo xtask layers`.
 
+Status 2026-12-05: **pixels decode and `.psp` opens in the app.** `psp-format` decodes the
+full-size composite (LZ77, RLE and JPEG; 1/4/8/24-bit samples, palette expansion) and every raster
+layer's colour, transparency and user-mask channels. All twelve corpus files open through
+`photocraft-io` (`File > Open`, `photocraft-cli convert/info`) with their layers, names, opacity,
+blend modes and visibility; composites were checked by eye against PSP's own rendering (Guitar,
+Collage). Still open for M2's exit: masks and palette/16-bit files are untested against real
+documents (no such file in the corpus yet), vector/adjustment layers are skipped with a warning,
+and PSP export is M3.
+
 ## M3 -- Save like it is 2001: `.psp` write (2-3 weeks)
 
 - Spec-compliant PSP 5-7 writer: composite + layers, raw and RLE first, LZ77 if needed.
@@ -152,9 +161,10 @@ notes state exactly what is and is not at parity.
    `crates/ui-egui/src/psp_menu_catalog.rs` from it, with a test that keeps the two in agreement.
 9. ~~Acquire corpus~~ **Partly done 2026-10-30.** The twelve PSP 7.04 sample images shipped with
    the application were extracted offline from the guest VDI with 7-Zip (no password, no boot) and
-   all parse; `tests/corpus.rs` guards them. Still open: generate the feature matrix in the guest
-   (16-bit, greyscale, palette, masks, alpha, selections, text, tubes) and decide whether to ask
-   the community for donated files with written permission.
+   all parse; `tests/corpus.rs` guards them. **2026-12-05:** all twelve also decode (composite and
+   raster layers) and open through `photocraft-io`. Still open: generate the feature matrix in the
+   guest (16-bit, greyscale, palette, masks, alpha, selections, text, tubes) and decide whether to
+   ask the community for donated files with written permission.
 10. Write `docs/psp-parity-checklist.md` generator (mirror of upstream `cargo xtask parity`).
 11. CI on the fork: workflows exist and the fork-specific failures are fixed (README tool-list
     test, lost exec bits, Linux disk), and the inherited nightly schedules are removed. **Blocked

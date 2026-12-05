@@ -152,4 +152,61 @@ pub enum Error {
         /// Major version of the file being read.
         major: u16,
     },
+
+    /// A documented feature this crate does not decode was requested.
+    #[error("{what}: {detail}")]
+    Unsupported {
+        /// Human-readable name of the part being decoded.
+        what: &'static str,
+        /// What is missing, in one short phrase.
+        detail: &'static str,
+    },
+
+    /// A compressed stream is malformed (a truncated RLE packet, a bad zlib
+    /// stream, ...).
+    #[error("{what}: corrupt compressed data")]
+    CorruptCompressed {
+        /// Human-readable name of the part being decoded.
+        what: &'static str,
+    },
+
+    /// A stream decompressed to a different size than its chunk declares.
+    #[error("{what}: decompressed to {actual} bytes, expected {expected}")]
+    DecompressedSize {
+        /// Human-readable name of the part being decoded.
+        what: &'static str,
+        /// Byte count the chunk or the row layout requires.
+        expected: usize,
+        /// Byte count actually produced.
+        actual: usize,
+    },
+
+    /// An image is larger than [`crate::MAX_PIXELS`], or a rectangle overflows.
+    #[error("{what}: {width}x{height} exceeds the decodable image limit")]
+    ImageTooLarge {
+        /// Human-readable name of the part being decoded.
+        what: &'static str,
+        /// Width in pixels as stored.
+        width: u32,
+        /// Height in pixels as stored.
+        height: u32,
+    },
+
+    /// A layer or composite bit depth this crate does not decode.
+    #[error("{what}: bitmap depth {bits} is not supported (1, 4, 8 and 24 are)")]
+    UnsupportedDepth {
+        /// Human-readable name of the part being decoded.
+        what: &'static str,
+        /// Bit depth as stored.
+        bits: u16,
+    },
+
+    /// A 24-bit bitmap is missing one of its colour channels.
+    #[error("{what}: missing the {channel} channel")]
+    MissingChannel {
+        /// Human-readable name of the part being decoded.
+        what: &'static str,
+        /// Which colour channel is absent.
+        channel: &'static str,
+    },
 }

@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use psp_format::{BlockKind, GeneralImageAttributes, parse};
+use psp_format::{BlockKind, GeneralImageAttributes, decode_composite, decode_layers, parse};
 
 fn collect(dir: &Path, found: &mut Vec<PathBuf>) {
     let entries = match std::fs::read_dir(dir) {
@@ -63,5 +63,41 @@ fn real_psp7_files_parse() {
             attributes.active_layer,
             attributes.layer_count
         );
+    }
+}
+
+#[test]
+fn real_psp7_files_decode_pixels() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/psp7");
+    if !root.is_dir() {
+        eprintln!("skipping: {} is absent; extract the corpus per docs/psp/HANDOVER.md", root.display());
+        return;
+    }
+
+    let mut files = Vec::new();
+    collect(&root, &mut files);
+    assert!(files.len() >= 12, "expected at least the 12 PSP 7.04 samples, found {} in {}", files.len(), root.display());
+
+    for path in &files {
+        let bytes = std::fs::read(path).unwrap_or_else(|error| panic!("read {}: {error}", path.display()));
+        let file = parse(&bytes).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let first = file.blocks().first().unwrap_or_else(|| panic!("{}: no blocks", path.display()));
+        let attributes = GeneralImageAttributes::parse(first, file.version()).unwrap_or_else(|error| panic!("{}: attributes: {error}", path.display()));
+        let (width, height) = attributes.dimensions().unwrap_or_else(|| panic!("{}: dimensions", path.display()));
+
+        let composite = decode_composite(&file).unwrap_or_else(|error| panic!("{}: composite: {error}", path.display()));
+        let composite = composite.unwrap_or_else(|| panic!("{}: a multi-layer document must store a composite", path.display()));
+        assert_eq!((composite.width, composite.height), (width, height), "{}: composite size", path.display());
+        assert_eq!(composite.rgba.len(), (width as usize) * (height as usize) * 4, "{}: composite bytes", path.display());
+        assert!(composite.rgba.iter().any(|&v| v != 0), "{}: composite is not blank", path.display());
+
+        let layers = decode_layers(&file).unwrap_or_else(|error| panic!("{}: layers: {error}", path.display()));
+        assert_eq!(layers.len(), usize::from(attributes.layer_count), "{}: layer count", path.display());
+        for layer in &layers {
+            let Some(rgba) = &layer.rgba else { continue };
+            let (w, h) = layer.dimensions().unwrap_or_else(|| panic!("{}: layer {} dimensions", path.display(), layer.name));
+            assert_eq!(rgba.len(), (w as usize) * (h as usize) * 4, "{}: layer {} bytes", path.display(), layer.name);
+            assert!(!layer.name.is_empty(), "{}: every stored layer has a name", path.display());
+        }
     }
 }

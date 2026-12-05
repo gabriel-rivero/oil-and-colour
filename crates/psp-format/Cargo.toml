@@ -8,6 +8,9 @@ rust-version.workspace = true
 
 [dependencies]
 thiserror = { workspace = true }
+flate2 = { workspace = true }
+zune-core = { workspace = true }
+zune-jpeg = { workspace = true }
 
 [lints]
 workspace = true

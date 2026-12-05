@@ -12,8 +12,8 @@ directory is still `paintshop-rs`; the product name is Oil & Colour.
 
 ## Status
 
-Pre-alpha. The fork is re-rooted, the reference application runs in a VM we can drive, and the first
-crate is in the tree.
+Pre-alpha. The fork is re-rooted, the reference application runs in a VM we can drive, and the app
+already opens real Paint Shop Pro documents with their layers.
 
 | What | State |
 |---|---|
@@ -27,7 +27,8 @@ crate is in the tree.
 | Feature inventory | First pass (`docs/psp/psp-features.md`) |
 | Reference application | **PSP 7.04 running in a Windows XP VirtualBox guest**, snapshot `psp7-installed`, driven from the host (`docs/psp/vm-plan.md` section 12) |
 | Menu tree | **Captured and transcribed** from the real application: 12 menus, 153 items (`docs/psp/menu-tree.psp7.md`) |
-| Code so far | `crates/psp-format`: `.psp` signature, header and block walker, 48 tests including a 12-file real corpus (`crates/psp-format/README.md`) |
+| Code so far | `crates/psp-format`: `.psp` container, RLE/LZ77/JPEG channel decoding, composite and raster-layer pixels, masks (48 tests plus 12-file real corpus); `crates/io/src/psp.rs` opens `.psp` with its layers |
+| PSP import | **Works:** File > Open and `photocraft-cli` read `.psp`, keeping raster layers, names, opacity, blend modes, visibility and masks; vector/adjustment layers are skipped with a warning. Export is not implemented yet |
 | CI | Fork failures fixed and inherited nightlies removed; **blocked on the private-repo Actions minute quota** (`docs/psp/HANDOVER.md` 4a) |
 
 ## Quick start (developer)

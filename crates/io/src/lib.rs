@@ -60,6 +60,7 @@ pub mod pattern_map;
 mod pcraft_cache;
 pub mod pdf;
 mod pdn;
+pub mod psp;
 pub use pcraft_cache::PcraftExportCache;
 pub mod pixels;
 mod psd_export;
@@ -103,6 +104,9 @@ pub enum IoError {
     /// A GIMP XCF file that could not be read.
     #[error("XCF: {0}")]
     Xcf(String),
+    /// Paint Shop Pro file read failure.
+    #[error("Paint Shop Pro: {0}")]
+    Psp(String),
     /// PSD parse/write failure.
     #[error("PSD: {0}")]
     Psd(#[from] PsdError),
@@ -354,6 +358,11 @@ fn import_stages(name: &str, bytes: &[u8], ctl: &photocraft_raster::Interrupt, m
     if is_psd(bytes) {
         return import_psd(name, bytes, ctl);
     }
+    // Paint Shop Pro by signature first; a `.psp` name alone wins only when no other
+    // raster signature is present (as with SVG and Krita below).
+    if psp::is_psp(bytes) || (psp::EXTENSIONS.iter().any(|e| has_extension(name, e)) && photocraft_codecs::detect(bytes).is_none()) {
+        return psp::import(name, bytes, ctl);
+    }
     if affinity::is_affinity(bytes) || affinity::has_extension(name) {
         return affinity::import(name, bytes);
     }
@@ -473,6 +482,11 @@ fn export_stages(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &
     if ext == "xcf" {
         return Err(IoError::Unsupported(
             "XCF is GIMP's own format and PhotoCraft only opens it; save as .pcraft to keep the layers, or export a flat image".into(),
+        ));
+    }
+    if psp::EXTENSIONS.contains(&ext.as_str()) {
+        return Err(IoError::Unsupported(
+            "Paint Shop Pro files are import-only; save as .pcraft to keep the layers, or export a flat image".into(),
         ));
     }
     if ext == "ora" {

@@ -1,12 +1,12 @@
 # psp-format
 
-Container-level reader primitives for Paint Shop Pro image files (`.psp`, and
-the `.pspimage` name PSP 8 used for the same format). Standalone L0 crate: no
-workspace dependencies, no UI, no pixels.
+Reader for Paint Shop Pro image files (`.psp`, and the `.pspimage` name PSP 8
+used for the same format). Standalone L0 crate: no workspace dependencies and no
+UI, but it does decode pixels.
 
-This is the first slice of the `.psp` support described in
-`docs/psp/architecture.md`. It parses the file structure only; nothing here
-decodes an image.
+It parses the file structure and decodes the bitmaps a document needs: the
+full-size composite image and every raster layer, with transparency folded into
+alpha and user masks kept apart. See `docs/psp/architecture.md`.
 
 ## Implemented
 
@@ -21,6 +21,8 @@ decodes an image.
 | `LayerInfo` | fixed prefix of a layer information chunk (format 4.0+): variable-length name, type, image/saved rectangles, opacity, blend mode, layer flags, transparency and link fields, mask rectangles and flags, five blend-range pairs, highlight colour | 4.0 §6.9; 6.0 §6.10; 7.0 §6.10 |
 | `LayerInfoV3` | the format 3.0 layer information chunk, which differs: fixed 256-byte name, a separate visibility byte, no highlight-colour tail, and bitmap/channel counts inside the chunk | 3.0 §5.9 |
 | `Rect`, `Compression`, `ResolutionMetric`, `LayerType`, `BlendRange` | the small value types those accessors need | 3.0 §4.2/§4.3; 7.0 §5.2/§5.3 |
+| `decode_composite`, `DecodedComposite` | the largest full-size composite image in the composite image bank as straight RGBA8; RLE, LZ77 and JPEG composites, 1/4/8/24-bit samples, palette expansion | 4.0 §5.4.6–§5.4.8, §6.7; 7.0 §5.4.6–§5.4.8, §6.7 |
+| `decode_layers`, `DecodedLayer`, `DecodedMask` | every raster layer's colour bitmap, transparency mask (as alpha) and user mask, with name, document rectangle, opacity, blend mode and visibility | 4.0 §5.4.8, §6.10; 7.0 §5.4.8, §6.10 |
 
 Every parsed block also exposes `offset`, `header_len`, `payload_offset()`,
 `end()`, `raw_type` and the raw `payload`, so a caller can keep walking
@@ -28,13 +30,13 @@ structure this crate does not interpret.
 
 ## Deliberately out of scope
 
-* **No pixel or channel decoding.** RLE, PNG-style LZ77 and JPEG streams are not
-  decoded; channel payloads stay `&[u8]`. The "each scanline starts on a 4-byte
-  boundary" rule (7.0 §5.4.8) belongs to the decoder.
-* **No palette, vector, adjustment, art-media, selection, alpha-channel or text
-  interpretation.** Their blocks are walked and their payloads exposed.
-* **No thumbnail layout.** In format 3.0 identifier 9 is a thumbnail with its own
-  attributes chunk; it is recognised as `BlockKind::Thumbnail` but not parsed.
+* **No pixel or channel decoding at the block level.** `Block` keeps payloads
+  raw; decoding lives in `decode`, which handles the composite image and raster
+  layers only (see `decode_composite` and `decode_layers`).
+* **No vector, adjustment, group, mask or art-media layer decoding.** Those
+  layers are reported with `rgba: None`; their extension sub-blocks stay raw.
+* **No selection, alpha-channel or text interpretation**, and no thumbnail
+  layout (format 3.0 identifier 9 is a thumbnail, not a composite image).
 * **No writer**, no round-trip guarantee, no `.pspimage`-only handling.
 * **No main-block ordering enforcement.** The specs require the general image
   attributes block first and the composite image bank before the layer bank;
@@ -81,10 +83,20 @@ not give it.
   `Unknown(u16/u8)` arm, and everything the spec does not define stays raw
   (`blend_mode`, `flags`, `image_type`, bit depth, colour counts).
 * **Not validated here:** that the first block really is the general image
-  attributes block, that `layer_count` matches the layer bank, that
-  `total_image_size` matches the layers, or that a channel's declared lengths
-  agree with the image size. Those are document-level checks for the layer that
-  builds a document model.
+  attributes block, that `layer_count` matches the layer bank, or that
+  `total_image_size` matches the layers. Those are document-level checks for the
+  layer that builds a document model.
+* **Row padding is detected, not assumed.** 7.0 §5.4.8 says scanlines sit on a
+  4-byte boundary, but every 8-bit channel in the PSP 7 corpus is packed tight
+  (a 459-pixel-wide layer stores 459 bytes per row). The decoder accepts both:
+  padded rows when the decompressed stream is long enough for them, tight rows
+  otherwise.
+* **The channel "uncompressed length" is not trusted.** In the corpus it holds a
+  different number from the channel's real size (the colour channels of one
+  `Collage.psp` layer all declare 955001 bytes but decompress to 317628). The
+  decoder checks the raster layout it can verify instead.
+* **A layer's saved rectangle is relative to its image rectangle**, as are mask
+  rectangles to mask rectangles; the decoder adds the parent origin.
 
 ## Tests
 
@@ -95,6 +107,11 @@ padding, truncation at every length, bad block signature, overrunning and absurd
 block lengths, chunk-size abuse, wrong block kinds, version-gated layouts), a
 multi-block walk with odd and empty payloads, and mutation loops that assert
 hostile input always yields `Ok`/`Err` and never a panic.
+
+`tests/corpus.rs` also decodes all twelve real files: every full-size composite
+and every raster layer, checking their pixel buffers against the declared
+dimensions. Decoded composites were compared by eye with the images Paint Shop
+Pro itself shows (Guitar, Collage and the other samples) and match.
 
 ## Corpus
 

@@ -1,7 +1,7 @@
 # Handover
 
-Last updated: **2026-10-30** (CI schedules removed and failures diagnosed/ fixed; the PSP 7 corpus
-extracted offline and parsing green). Next session starts at section 4.
+Last updated: **2026-12-05** (`.psp` pixel decoding landed and the app opens PSP files with their
+layers; dependencies updated). Next session starts at section 4.
 Read this first, then `docs/psp/VISION.md`, then `docs/psp/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
@@ -24,6 +24,22 @@ Decided (see `docs/psp/decisions.md`):
   there and snapshot `psp7-installed` exists.
 - **No scheduled CI; platform jobs are manual** (D15, 2026-10-30), after the nightlies failed daily
   and exhausted the private repo's Actions minutes.
+
+Done on 2026-12-05 (all committed):
+
+- **`.psp` pixels decode.** `crates/psp-format` now decompresses RLE, PNG-style LZ77 and JPEG
+  composites and decodes the composite image plus every raster layer's colour, transparency
+  (folded into alpha) and user mask, at 1/4/8/24-bit, with palette expansion. All twelve corpus
+  files decode; decoded composites match PSP's own rendering by eye.
+- **File > Open reads `.psp`.** `crates/io/src/psp.rs` builds a document with each raster layer's
+  name, rectangle, opacity, blend mode, visibility and mask; vector/adjustment/group layers are
+  skipped with a warning; a file with no raster layer opens from its composite. The open dialog
+  lists "Paint Shop Pro", and Save As defaults to `.pcraft` (PSP export is M3).
+- Verified end to end: all twelve corpus files open through `photocraft-cli info/convert`;
+  `Collage.psp` brings in 8 layers with correct placement, opacities and blend modes.
+- Dependencies updated (`cargo update`), workspace `cargo check --all-targets` green, and the
+  workspace clippy run made clean under Rust 1.100 (`-D warnings`; five pre-existing lints fixed
+  in `cms`, `raw`, `algo`, `engine`).
 
 Done on 2026-10-25 (all committed):
 
@@ -175,7 +191,12 @@ Assumed / not yet verified:
 
 ## 4. Next actions, in order
 
-**Next, in this order (2026-10-30).** (History below is kept for the record.)
+**Next, in this order (2026-12-05).** (History below is kept for the record.)
+
+0. **Done 2026-12-05:** `.psp` composites and raster layers decode and open in the app;
+   dependencies updated. The work remaining for M2's exit: generate the corpus matrix (item 2) and
+   use it to test masks, palette files and 16-bit files; decode vector/adjustment layers or keep
+   the warning; then M3 (the writer). The menu catalog (item 5) is the next M1 step.
 
 1. ~~**Unblock the corpus.**~~ **Done 2026-10-30, offline.** The guest was powered off and its
    `Windows XP-disk001.vdi` read directly with 7-Zip
@@ -189,7 +210,7 @@ Assumed / not yet verified:
    The two files generated in the guest (`rgbtest.psp`, `rgb-300.psp`) were **not** in the image;
    regenerate the matrix (step 2) if they are still wanted.
    Next: decode the composite and the layer bank against these files -- the container is no longer
-   the unknown.
+   the unknown. **Done 2026-12-05:** both decode; see section 1.
 2. **Generate the corpus matrix** in the guest while it is open: the same small document saved as
    16-bit, greyscale, 256/16-colour palette, with 2+ layers, a layer mask, an alpha channel, a saved
    selection, text, and a picture tube. Name them plainly (letters/digits only -- the guest keyboard

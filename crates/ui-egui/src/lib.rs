@@ -1611,8 +1611,8 @@ impl PhotocraftApp {
             return self.save_to(path, choices);
         }
         let st = self.session.active().ok_or("no document")?;
-        // PDN imports default to our native format, which preserves Paint.NET's blend modes;
-        // Krita imports to OpenRaster, which Krita opens with its layers.
+        // PDN and PSP imports default to our native format, which preserves their layers and
+        // blend modes; Krita imports to OpenRaster, which Krita opens with its layers.
         // Other files keep their format only when it can retain their layers. A plain raster
         // (including an unlocked transparent PNG) can keep its flat format; editable contents,
         // masks and layer appearance settings need a layered format even with just one layer.
@@ -1630,7 +1630,7 @@ impl PhotocraftApp {
             p => {
                 let source = p.as_deref().unwrap_or(&st.doc.name);
                 let ext = match photocraft_engine::file_cmds::extension(source).as_deref() {
-                    Some("pdn") => "pcraft",
+                    Some("pdn" | "psp" | "pspimage") => "pcraft",
                     Some("kra" | "krz") => "ora",
                     _ => "psd",
                 };

@@ -74,7 +74,8 @@ fn push_blend_ranges(out: &mut Vec<u8>) {
 /// Format 4.0+ layer information chunk (7.0 §6.10 "Layer Information Chunk").
 fn layer_info(major: u16, name: &[u8], layer_type: u8, flags: u8) -> Vec<u8> {
     assert!(major >= 4);
-    let chunk_size = 126 + name.len();
+    let fixed = if major >= 6 { 126 } else { 121 };
+    let chunk_size = fixed + name.len();
     let mut out = Vec::with_capacity(chunk_size);
     out.extend_from_slice(&(chunk_size as u32).to_le_bytes());
     out.extend_from_slice(&(name.len() as u16).to_le_bytes());
@@ -94,8 +95,10 @@ fn layer_info(major: u16, name: &[u8], layer_type: u8, flags: u8) -> Vec<u8> {
     out.push(1); // invert mask
     out.extend_from_slice(&1u16.to_le_bytes()); // blend range count
     push_blend_ranges(&mut out);
-    out.push(1); // use highlight colour
-    out.extend_from_slice(&0x00FF_8040u32.to_le_bytes());
+    if major >= 6 {
+        out.push(1); // use highlight colour
+        out.extend_from_slice(&0x00FF_8040u32.to_le_bytes());
+    }
     assert_eq!(out.len(), chunk_size);
     out
 }
@@ -493,7 +496,7 @@ fn layer_info_rejects_the_layer_bank_block() {
 
 #[test]
 fn layer_info_fields_are_decoded() {
-    let major = 5;
+    let major = 6;
     let mut bank = Vec::new();
     push_block(&mut bank, major, 4, &layer_info(major, b"Layer 1", 1, 0b11));
     let mut bytes = header(major, 0);

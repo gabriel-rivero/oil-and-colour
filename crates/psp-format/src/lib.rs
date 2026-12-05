@@ -1,8 +1,8 @@
 //! # psp-format
 //!
-//! Container-level reader primitives for Paint Shop Pro image files: the
-//! 32-byte signature, the fixed file header, and the walker for the `~BK`
-//! block sequence that follows it.
+//! Reader for Paint Shop Pro image files: the 32-byte signature, the fixed file
+//! header, the walker for the `~BK` block sequence that follows it, and the pixel
+//! decoder for the composite image and the raster layers.
 //!
 //! Everything here is derived from the public Jasc/Corel Paint Shop Pro file
 //! format specifications and nothing else. Spec versions are cited per item:
@@ -29,22 +29,25 @@
 //! * [`LayerInfo`] (format 4.0 and later) and [`LayerInfoV3`] (format 3.0) read
 //!   the fixed prefix of a layer information chunk: name, rectangles, opacity,
 //!   blending, flags, mask fields and blend ranges.
+//! * [`decode_composite`] returns the full-size merged image as straight RGBA8,
+//!   and [`decode_layers`] returns every raster layer with its transparency
+//!   folded into alpha and its user mask kept apart. Channel streams are
+//!   decompressed (none, RLE, PNG-style LZ77) and JPEG composites are decoded
+//!   with `zune-jpeg`.
 //!
 //! ## What is deliberately not implemented
 //!
-//! * No pixel decoding: channel bitmaps stay raw bytes. RLE, PNG-style LZ77 and
-//!   JPEG streams are not decoded, and the "scanlines start on a 4-byte
-//!   boundary" rule (7.0 §5.4.8) is a decoder concern.
-//! * No palette, vector, adjustment, art media, selection or alpha-channel
-//!   interpretation, and no thumbnail layout (format 3.0 identifier 9 is a
-//!   thumbnail, not a composite image).
 //! * No writer, no `.pspimage`-specific handling beyond the shared format, and no
 //!   main-block ordering enforcement (the specifications mandate that the
 //!   general image attributes block comes first and the composite image bank
 //!   before the layer bank; this crate reports what is there).
-//! * No nested sub-block iterator: sub-block positions depend on the chunks that
-//!   precede them, so callers walk a payload with [`Block::parse_at`] once they
-//!   know where the sub-blocks start.
+//! * No vector, adjustment, group, mask or art media layer decoding: those layers
+//!   are reported with `rgba: None` and their extension sub-blocks stay raw.
+//! * No selection, alpha-channel, palette-table or text interpretation beyond the
+//!   colour palette a paletted bitmap needs.
+//! * No nested sub-block iterator exposed publicly: sub-block positions depend on
+//!   the chunks that precede them, so callers position [`Block::parse_at`]
+//!   themselves once they know where the sub-blocks start.
 //!
 //! ## Block lengths
 //!
@@ -88,12 +91,14 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod block;
+mod decode;
 mod error;
 mod header;
 mod info;
 mod reader;
 
 pub use block::{BLOCK_SIGNATURE, Block, BlockKind};
+pub use decode::{DecodedComposite, DecodedLayer, DecodedMask, MAX_PIXELS, decode_composite, decode_layers};
 pub use error::Error;
 pub use header::{FILE_HEADER_LEN, FileHeader, SIGNATURE, SIGNATURE_LEN, Version};
 pub use info::{

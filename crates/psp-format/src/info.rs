@@ -477,9 +477,11 @@ pub struct LayerInfo<'a> {
     pub blend_range_count: u16,
     /// Five stored blend-range pairs, valid according to `blend_range_count`.
     pub blend_ranges: [BlendRange; 5],
-    /// Whether the highlight colour is used in the layer palette.
+    /// Whether the highlight colour is used in the layer palette (format 6.0+;
+    /// always `false` for format 4.0 and 5.0 files, which do not store it).
     pub use_highlight_color: bool,
-    /// Highlight colour as a packed RGB value, as stored.
+    /// Highlight colour as a packed RGB value, as stored (format 6.0+; 0 for
+    /// format 4.0 and 5.0 files).
     pub highlight_color: u32,
     /// Everything after the fixed fields inside the block payload: the layer
     /// extension sub-blocks, the layer bitmap chunk, channel sub-blocks and any
@@ -487,9 +489,13 @@ pub struct LayerInfo<'a> {
     pub trailing: &'a [u8],
 }
 
-/// Size of the fixed part of a format 4.0+ layer information chunk with an
-/// empty name.
-const LAYER_INFO_FIXED_V4: usize = 126;
+/// Size of the fixed part of a layer information chunk with an empty name, format
+/// 4.0 and 5.0 (no highlight-colour fields; the format 4.0 specification's layer
+/// information chunk ends at the blend ranges).
+const LAYER_INFO_FIXED_V4: usize = 121;
+/// Size of the fixed part of a layer information chunk with an empty name, format
+/// 6.0 and later (adds the "use highlight colour" byte and the colour word).
+const LAYER_INFO_FIXED_V6: usize = 126;
 
 impl<'a> LayerInfo<'a> {
     /// Reads the block's fixed prefix (name chunk, type, rectangles, blending
@@ -509,7 +515,8 @@ impl<'a> LayerInfo<'a> {
 
         let mut cursor = Cursor::new(block.payload, WHAT);
         let chunk_size = cursor.u32()?;
-        check_chunk_size(WHAT, chunk_size, block.payload.len(), LAYER_INFO_FIXED_V4)?;
+        let minimum = if version.major >= 6 { LAYER_INFO_FIXED_V6 } else { LAYER_INFO_FIXED_V4 };
+        check_chunk_size(WHAT, chunk_size, block.payload.len(), minimum)?;
 
         let name_len = cursor.u16()?;
         let name = cursor.take(usize::from(name_len))?;
@@ -532,8 +539,8 @@ impl<'a> LayerInfo<'a> {
             range.source = cursor.array::<4>()?;
             range.destination = cursor.array::<4>()?;
         }
-        let use_highlight_color = cursor.u8()? != 0;
-        let highlight_color = cursor.u32()?;
+        let use_highlight_color = if version.major >= 6 { cursor.u8()? != 0 } else { false };
+        let highlight_color = if version.major >= 6 { cursor.u32()? } else { 0 };
 
         check_cursor_within_chunk(WHAT, &cursor, chunk_size)?;
 

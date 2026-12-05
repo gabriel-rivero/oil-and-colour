@@ -25,6 +25,7 @@ photocraft-compose = { workspace = true }
 photocraft-algo = { workspace = true }
 photocraft-psd = { workspace = true }
 photocraft-codecs = { workspace = true }
+psp-format = { workspace = true }
 photocraft-raw = { workspace = true }
 photocraft-affinity = { workspace = true }
 photocraft-text = { workspace = true }
