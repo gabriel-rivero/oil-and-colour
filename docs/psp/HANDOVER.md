@@ -37,6 +37,11 @@ Done on 2026-12-05 (all committed):
   lists "Paint Shop Pro", and Save As defaults to `.pcraft` (PSP export is M3).
 - Verified end to end: all twelve corpus files open through `photocraft-cli info/convert`;
   `Collage.psp` brings in 8 layers with correct placement, opacities and blend modes.
+- **The PSP menu catalog.** `crates/ui-egui/src/psp_menu_catalog.rs` holds all 185 transcribed
+  rows (12 menus: labels, shortcuts, kinds, separators, greyed state), mapping items whose command
+  exists to engine ids and the rest to `psp.` stubs; a unit test re-parses
+  `docs/psp/menu-tree.psp7.md` and fails on any drift. The menus are not swapped into the shell
+  yet.
 - Dependencies updated (`cargo update`), workspace `cargo check --all-targets` green, and the
   workspace clippy run made clean under Rust 1.100 (`-D warnings`; five pre-existing lints fixed
   in `cms`, `raw`, `algo`, `engine`).

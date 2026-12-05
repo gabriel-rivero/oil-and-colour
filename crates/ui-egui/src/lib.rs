@@ -148,6 +148,7 @@ pub mod move_mods;
 pub mod move_ui;
 pub mod native_menu;
 pub mod new_doc_ui;
+pub mod psp_menu_catalog;
 pub mod new_guide_ui;
 pub mod new_layer_ui;
 pub mod notices;

@@ -47,6 +47,14 @@ extracted as the parser's first real-file oracle.
 Exit: a PSP 7 screenshot and ours side by side are recognisably the same application; every menu
 item dispatches (or is disabled with a tooltip "not yet implemented").
 
+Status 2026-12-05: **the catalog exists, the menus are not swapped yet.**
+`crates/ui-egui/src/psp_menu_catalog.rs` holds all 185 transcribed rows (labels, shortcuts, kinds,
+separators, greyed state) as `CATALOG`, with a test that re-parses
+`docs/psp/menu-tree.psp7.md` and fails if the two drift. Items whose behaviour already exists map
+to engine ids (`file.save`, `edit.undo`, `select.all`, `view.rulers`, ...); the rest carry
+`psp.<menu>.<item>` stub ids. Next: render PSP's 12 menus from it behind a mode switch, remap
+shortcuts, then the theme and panels.
+
 ## M2 -- Open the archive: `.psp` read (3-4 weeks)
 
 - `psp-format` crate: header, blocks, palette, layers, masks, alpha, RLE + LZ77 + raw.
@@ -157,8 +165,9 @@ notes state exactly what is and is not at parity.
    composite/JPEG info and layer info; 48 tests (47 + a 12-file real corpus), clippy/layers/wasm
    green. No pixel decoding yet.
 8. ~~Transcribe the menu tree~~ **Done 2026-10-25**: `docs/psp/menu-tree.psp7.md` (12 menus, 153
-   items, 32 separators, flyouts inlined, enabled states measured). Next: generate
-   `crates/ui-egui/src/psp_menu_catalog.rs` from it, with a test that keeps the two in agreement.
+   items, 32 separators, flyouts inlined, enabled states measured). **2026-12-05:**
+   `crates/ui-egui/src/psp_menu_catalog.rs` holds all 185 rows, with a test that keeps the two in
+   agreement. Next: render PSP's menus from it.
 9. ~~Acquire corpus~~ **Partly done 2026-10-30.** The twelve PSP 7.04 sample images shipped with
    the application were extracted offline from the guest VDI with 7-Zip (no password, no boot) and
    all parse; `tests/corpus.rs` guards them. **2026-12-05:** all twelve also decode (composite and
