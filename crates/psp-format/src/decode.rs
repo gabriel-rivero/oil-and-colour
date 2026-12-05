@@ -426,7 +426,7 @@ fn decode_channel(block: &Block<'_>, compression: Compression, width: u32, heigh
     let _uncompressed_len = cursor.u32()?;
     let bitmap_type = cursor.u16()?;
     let channel_type = cursor.u16()?;
-    check_chunk(CHANNEL, chunk_size, block.payload.len(), 14)?;
+    check_chunk(CHANNEL, chunk_size, block.payload.len(), 16)?;
 
     let content_at = usize::try_from(chunk_size).unwrap_or(usize::MAX);
     let declared = usize::try_from(compressed_len).unwrap_or(usize::MAX);
