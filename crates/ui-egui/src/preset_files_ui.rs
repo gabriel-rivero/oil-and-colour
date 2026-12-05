@@ -85,6 +85,11 @@ fn source(name: &str, bytes: &[u8]) -> Value {
 
 /// Import a preset file; `None` when `name` isn't one.
 pub fn open(app: &mut PhotocraftApp, name: &str, bytes: &[u8]) -> Option<Result<(), String>> {
+    // Paint Shop Pro images share the `.psp` extension with Photoshop's keyboard shortcut file.
+    // The image signature wins: only the XML form is a shortcut set.
+    if ext(name) == "psp" && photocraft_io::psp::is_psp(bytes) {
+        return None;
+    }
     let (cmd, what) = match ext(name).as_str() {
         "abr" => ("brush.presets.importAbr", "brushes"),
         "grd" => ("gradient.presets.importGrd", "gradients"),
@@ -144,6 +149,19 @@ mod tests {
         assert!(is_preset_file("Debaser-ColourLibrary-Part6.PAT"));
         assert!(!is_preset_file("photo.psd"));
         assert!(!is_preset_file("abr"));
+    }
+
+    /// A Paint Shop Pro image shares `.psp` with Photoshop's keyboard shortcut set; the image
+    /// signature must reach the document importer, not the shortcut parser.
+    #[test]
+    fn a_paint_shop_pro_image_is_not_a_shortcut_set() {
+        let mut image = b"Paint Shop Pro Image File\n\x1a".to_vec();
+        image.resize(64, 0);
+        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        assert!(open(&mut app, "Collage.psp", &image).is_none());
+        // The XML shortcut set is still routed to the keyboard-shortcut importer (and rejected
+        // there, since this fixture is not a shortcut set).
+        assert!(open(&mut app, "Keyboard Shortcuts.psp", b"<xml/>").is_some());
     }
 
     /// Import Brushes… with a PNG: the image becomes the current brush's tip (TOOL-213-12).

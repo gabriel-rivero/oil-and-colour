@@ -1296,7 +1296,9 @@ fn dispatch(app: &mut PhotocraftApp, ctx: &egui::Context, req: &ControlRequest) 
                     let name = app.open_name(&name);
                     let warnings = app.open_automation_bytes(&name, &bytes)?;
                     // Brushes/gradients go to the preset libraries: no document, no Open Recent entry.
-                    if !crate::preset_files_ui::is_preset_file(&name) {
+                    // A Paint Shop Pro image named `.psp` is a document even though the extension is
+                    // also Photoshop's keyboard-shortcut set.
+                    if !crate::preset_files_ui::is_preset_file(&name) || photocraft_io::psp::is_psp(&bytes) {
                         app.opened_from(path);
                     }
                     Ok(json!({"path": path, "name": name, "warnings": warnings}))

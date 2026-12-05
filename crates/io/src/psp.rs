@@ -29,7 +29,7 @@ pub(crate) const EXTENSIONS: &[&str] = &["psp", "pspimage"];
 const MAX_PIXEL_BYTES: usize = 1 << 30;
 
 /// `true` when `bytes` start with the PSP signature.
-pub(crate) fn is_psp(bytes: &[u8]) -> bool {
+pub fn is_psp(bytes: &[u8]) -> bool {
     bytes.starts_with(SIGNATURE)
 }
 
