@@ -4,7 +4,7 @@
 //! Every byte is built from the format 7.0 specification (which documents format
 //! 5.0), the same way `tests/synthetic.rs` builds the container fixtures.
 
-use psp_format::{BlockKind, decode_composite, decode_layers, parse};
+use psp_format::{BlockKind, decode_alpha_channels, decode_composite, decode_layers, decode_selection, parse};
 
 const WIDTH: i32 = 2;
 const HEIGHT: i32 = 2;
@@ -181,6 +181,49 @@ fn a_file_without_a_composite_has_no_composite_image() {
     let file = parse(&bytes).expect("parse");
     assert_eq!(decode_composite(&file).expect("composite"), None);
     assert!(file.blocks().iter().any(|block| block.kind == BlockKind::LayerBank));
+}
+
+#[test]
+fn hostile_input_never_panics_the_decoder() {
+    fn exercise(bytes: &[u8]) {
+        if let Ok(file) = parse(bytes) {
+            let _ = decode_composite(&file);
+            let _ = decode_layers(&file);
+            let _ = decode_selection(&file);
+            let _ = decode_alpha_channels(&file);
+        }
+    }
+
+    let layer = layer_block(
+        "Mutated",
+        &[
+            channel(0, 1, &[1, 2, 3, 4]),
+            channel(0, 2, &[5, 6, 7, 8]),
+            channel(0, 3, &[9, 10, 11, 12]),
+            channel(1, 0, &[255, 0, 128, 64]),
+        ],
+    );
+    let base = document(general_info(24, false, 1), &[], &[layer]);
+    for at in 0..base.len() {
+        let mut bytes = base.clone();
+        bytes[at] ^= 0xFF;
+        exercise(&bytes);
+    }
+
+    // Deterministic pseudo-random buffers, some with a valid signature.
+    let mut state = 0x1234_5678u32;
+    for length in [0usize, 1, 36, 64, 512, 4096] {
+        let mut bytes = Vec::with_capacity(length);
+        for _ in 0..length {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            bytes.push((state >> 24) as u8);
+        }
+        exercise(&bytes);
+        if length >= 36 {
+            bytes[..psp_format::SIGNATURE.len()].copy_from_slice(&psp_format::SIGNATURE);
+            exercise(&bytes);
+        }
+    }
 }
 
 #[test]
