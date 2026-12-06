@@ -849,8 +849,9 @@ impl BandChol {
         let n = a.diag.len();
         let mut p = 0;
         for i in 0..n {
-            for &j in &a.cols[a.rows[i]..a.rows[i + 1]] {
-                p = p.max(i.abs_diff(j));
+            let (start, end) = (*a.rows.get(i)?, *a.rows.get(i + 1)?);
+            for &k in a.cols.get(start..end)? {
+                p = p.max(i.abs_diff(k));
             }
         }
         if n.saturating_mul(p + 1) > 40_000_000 {
@@ -859,10 +860,10 @@ impl BandChol {
         let w = p + 1;
         let mut l = vec![0.0f64; n * w];
         for i in 0..n {
-            let range = a.rows[i]..a.rows[i + 1];
-            for (&j, &v) in a.cols[range.clone()].iter().zip(&a.vals[range]) {
+            for k in a.rows[i]..a.rows[i + 1] {
+                let j = a.cols[k];
                 if j <= i {
-                    l[i * w + (j + p - i)] = v;
+                    l[i * w + (j + p - i)] = a.vals[k];
                 }
             }
         }

@@ -40,7 +40,11 @@ Upstream layering is enforced by `cargo xtask layers`; a new crate must be regis
 
 Everything else is upstream crates with PSP-facing seams:
 
-- `ui-egui/src/menu_catalog.rs` -> our `psp_menu_catalog.rs` (same tuple shape, PSP ids/labels).
+- `ui-egui/src/menu_catalog.rs` -> our `psp_menu_catalog.rs`: the same role (menu, label,
+  shortcut, command id), with the captured kind and enabled/checked state and label templates for
+  PSP's dynamic rows.
+- `engine/src/psp_cmds.rs`: the PSP rows without an upstream command, generated from the same
+  catalog as `psp.*` stubs that resolve and report "not implemented yet".
 - `ui-egui/src/menus.rs::menu_bar` -> PSP top-level menus.
 - `ui-egui/src/theme.rs` -> PSP palette/tokens (grey chrome, 16x16-ish tool icons, classic
   Windows 9x/2000 feel, but not a pixel copy of Jasc assets).

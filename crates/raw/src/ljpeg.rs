@@ -459,7 +459,7 @@ pub(crate) fn decode(data: &[u8], max_samples: usize) -> Result<(Frame, Vec<u16>
             continue;
         }
         for x in 0..f.width {
-            for (c, table) in p.tables.iter().enumerate() {
+            for (c, table) in p.tables.iter().enumerate().take(nc) {
                 let i = x * nc + c;
                 let px = if x == 0 {
                     if first_line { initial } else { i32::from(prev[i]) }

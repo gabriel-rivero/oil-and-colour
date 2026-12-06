@@ -36,6 +36,12 @@ commands:
                   --local takes corpus/photoshop and corpus/gimp from the photocraft-corpus authoring clone
   stats [--exact] count tests and lines per crate (--exact: ask the test harness via `-- --list`)
   parity          Photoshop menu parity; rewrites docs/parity-checklist.md
+  psp-catalog [--check]
+                  regenerate crates/ui-egui/src/psp_menu_catalog.rs from
+                  docs/psp/menu-tree.psp7.md (--check: fail if it is stale)
+  psp-parity [--check]
+                  PSP menu parity; rewrites docs/psp-parity-checklist.md
+                  (--check: fail if it is stale)
   i18n-coverage   report stable UI translation coverage for registered languages
   perf [--quick] [--update-baseline] [--threshold PCT] [--bench NAME]... [--skip-build] [--reuse]
                   run the release benches, merge them by scenario id into target/perf/results.json,
@@ -59,6 +65,8 @@ fn main() -> ExitCode {
         Some("test-corpus") => corpus::test_cmd(&rest),
         Some("stats") => stats::run(&root(), rest.contains(&"--exact")),
         Some("parity") => cmd_parity(),
+        Some("psp-catalog") => cmd_psp_catalog(&rest),
+        Some("psp-parity") => cmd_psp_parity(&rest),
         Some("i18n-coverage") => i18n_coverage::run(&root()),
         Some("perf") => perf::run(&root(), &rest),
         Some("scorecard") => scorecard::run(&root(), &rest),
@@ -184,6 +192,24 @@ fn cmd_parity() -> Result<(), String> {
     let mut c = cargo();
     c.args(["run", "-q", "-p", "photocraft-ui-egui", "--example", "parity", "--", "--write", "docs/parity-checklist.md"]);
     run(c, "cargo run -p photocraft-ui-egui --example parity")
+}
+
+fn cmd_psp_catalog(rest: &[&str]) -> Result<(), String> {
+    let mut c = cargo();
+    c.args(["run", "-q", "-p", "photocraft-ui-egui", "--example", "psp_catalog", "--"]);
+    c.args(rest);
+    run(c, "cargo run -p photocraft-ui-egui --example psp_catalog")
+}
+
+fn cmd_psp_parity(rest: &[&str]) -> Result<(), String> {
+    let mut c = cargo();
+    c.args(["run", "-q", "-p", "photocraft-ui-egui", "--example", "psp_parity", "--"]);
+    if rest.contains(&"--check") {
+        c.args(["--check", "docs/psp-parity-checklist.md"]);
+    } else {
+        c.args(["--write", "docs/psp-parity-checklist.md"]);
+    }
+    run(c, "cargo run -p photocraft-ui-egui --example psp_parity")
 }
 
 fn cmd_ci() -> Result<(), String> {
