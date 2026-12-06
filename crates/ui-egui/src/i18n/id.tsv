@@ -3297,3 +3297,10 @@ curves	Smooth	Haluskan
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Adaptor GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Tentang Oil & Colour
+	Oil & Colour Manages Colors	Oil & Colour Mengelola Warna
+	All shortcuts reset to Oil & Colour defaults.	Semua pintasan direset ke default Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Pemilih Warna Layar
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — editor gambar native open-source yang ditulis dengan Rust.

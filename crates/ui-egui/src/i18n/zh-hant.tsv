@@ -2919,3 +2919,10 @@ curves	Smooth	平滑
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	GPU 介面卡
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	關於 Oil & Colour
+	Oil & Colour Manages Colors	Oil & Colour 管理色彩
+	All shortcuts reset to Oil & Colour defaults.	所有快速鍵已重設為 Oil & Colour 預設值。
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — 螢幕取色器
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — 以 Rust 撰寫的開放原始碼原生影像編輯器。

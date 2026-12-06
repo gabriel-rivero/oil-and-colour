@@ -3790,3 +3790,10 @@ curves	Smooth	Làm mượt
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Bộ điều hợp GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Giới thiệu Oil & Colour
+	Oil & Colour Manages Colors	Oil & Colour quản lý màu
+	All shortcuts reset to Oil & Colour defaults.	Đã đặt lại mọi phím tắt về mặc định Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Bộ chọn màu màn hình
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — trình chỉnh sửa ảnh gốc mã nguồn mở viết bằng Rust.

@@ -4027,3 +4027,10 @@ cameraData	Lens	Lens
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	GPU bağdaştırıcısı
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Oil & Colour Hakkında
+	Oil & Colour Manages Colors	Oil & Colour Renkleri Yönetir
+	All shortcuts reset to Oil & Colour defaults.	Tüm kısayollar Oil & Colour varsayılanlarına sıfırlanır.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Ekran Rengi Seçici
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — Rust'ta yazılmış açık kaynaklı, yerel bir resim düzenleyici.

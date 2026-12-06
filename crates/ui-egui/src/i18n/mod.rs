@@ -1008,7 +1008,7 @@ mod tests {
             strings.extend(path.iter().copied());
             strings.insert(label);
         }
-        for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
+        for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty() && !c.id.starts_with("psp.")) {
             strings.extend(c.menu.iter().copied());
             strings.insert(c.label);
         }

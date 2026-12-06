@@ -954,7 +954,9 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             color: None,
         });
     }
-    for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
+    // PSP menu rows are stubs registered for M1's menu swap; they join the bar only once PSP's
+    // menus replace Photoshop's (until then they would appear inside the Photoshop tree).
+    for c in photocraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty() && !c.id.starts_with("psp.")) {
         extra.push(MenuItem {
             id: c.id.into(),
             label: c.label.into(),
@@ -1895,7 +1897,7 @@ mod tests {
                 }
                 h.run_steps(3);
             };
-            let open = |h: &Harness<'_, PhotocraftApp>| h.query_by_label_contains("About PhotoCraft").is_some();
+            let open = |h: &Harness<'_, PhotocraftApp>| h.query_by_label_contains("About Oil & Colour").is_some();
             let field_id = egui::Id::new("help-menu-search").with("field");
             let help = h.get_by_label("Help").rect().center();
             click(&mut h, help);
@@ -1934,7 +1936,7 @@ mod tests {
             h.run_steps(1);
         }
         h.run_steps(3);
-        assert!(h.query_by_label_contains("About PhotoCraft").is_some(), "Help opened");
+        assert!(h.query_by_label_contains("About Oil & Colour").is_some(), "Help opened");
         for c in "DeSelect all".chars() {
             let key = Key::from_name(&c.to_ascii_uppercase().to_string());
             if let Some(key) = key {
@@ -1947,7 +1949,7 @@ mod tests {
             }
         }
         h.run_steps(3);
-        assert!(h.query_by_label_contains("About PhotoCraft").is_some(), "typing keeps Help open");
+        assert!(h.query_by_label_contains("About Oil & Colour").is_some(), "typing keeps Help open");
         let query: String = h.ctx.data(|d| d.get_temp(egui::Id::new("help-menu-search"))).unwrap_or_default();
         assert_eq!(query, "DeSelect all", "every letter reached the field");
         assert!(h.state().ui.dialogs.is_empty(), "no menu command ran: {:?}", h.state().ui.dialogs);

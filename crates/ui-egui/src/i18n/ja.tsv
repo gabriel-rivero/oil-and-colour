@@ -3977,3 +3977,10 @@ curves	Smooth	スムーズ
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	GPU アダプター
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Oil & Colour について
+	Oil & Colour Manages Colors	Oil & Colour でカラーを管理
+	All shortcuts reset to Oil & Colour defaults.	すべてのショートカットを初期状態に戻しました。
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — スクリーンカラーピッカー
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — Rust で書かれた、オープンソースのネイティブ画像エディター。

@@ -3910,3 +3910,10 @@ navigator	Zoom	Zvětšení
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Adaptér GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	O aplikaci Oil & Colour
+	Oil & Colour Manages Colors	Barvy spravuje Oil & Colour
+	All shortcuts reset to Oil & Colour defaults.	Všechny zkratky byly obnoveny na výchozí hodnoty Oil & Colouru.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour se nadále pokouší o uložení; dokud nebude úspěšné, změny předvoleb se při zavření ztratí.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Výběr barvy obrazovky
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — nativní editor obrázků s otevřeným zdrojovým kódem napsaný v jazyce Rust.

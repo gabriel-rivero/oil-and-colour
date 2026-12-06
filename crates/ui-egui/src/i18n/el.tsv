@@ -3999,3 +3999,10 @@ curves	Smooth	Εξομάλυνση
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Προσαρμογέας GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Πληροφορίες για το Oil & Colour
+	Oil & Colour Manages Colors	Διαχείριση χρωμάτων από το Oil & Colour
+	All shortcuts reset to Oil & Colour defaults.	Όλες οι συντομεύσεις επανήλθαν στις προεπιλογές του Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Επιλογή χρώματος οθόνης
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — εγγενής εφαρμογή επεξεργασίας εικόνας ανοικτού κώδικα, γραμμένη σε Rust.

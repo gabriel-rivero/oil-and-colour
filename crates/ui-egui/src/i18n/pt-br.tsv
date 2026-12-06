@@ -4089,3 +4089,10 @@ layerLabel	No Color	Sem cor
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Adaptador de GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Sobre o Oil & Colour
+	Oil & Colour Manages Colors	O Oil & Colour gerencia as cores
+	All shortcuts reset to Oil & Colour defaults.	Todos os atalhos foram redefinidos para os padrões do Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Seletor de cor da tela
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — um editor de imagens nativo e de código aberto escrito em Rust.

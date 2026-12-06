@@ -3310,3 +3310,10 @@ curves	Smooth	Lisser
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Adaptateur GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	À propos de Oil & Colour
+	Oil & Colour Manages Colors	Oil & Colour gère les couleurs
+	All shortcuts reset to Oil & Colour defaults.	Tous les raccourcis ont été réinitialisés aux valeurs par défaut de Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Sélecteur de couleur d'écran
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — un éditeur d'images natif et libre, écrit en Rust.

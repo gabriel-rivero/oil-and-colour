@@ -4059,3 +4059,10 @@ curves	Smooth	Vloeiend maken
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	GPU-adapter
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	Over Oil & Colour
+	Oil & Colour Manages Colors	Oil & Colour beheert kleuren
+	All shortcuts reset to Oil & Colour defaults.	Alle sneltoetsen zijn teruggezet naar de standaardwaarden van Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Schermkleurkiezer
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — een opensource, native afbeeldingseditor geschreven in Rust.

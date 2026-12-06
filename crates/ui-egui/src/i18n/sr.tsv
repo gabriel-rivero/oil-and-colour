@@ -4370,3 +4370,10 @@ shape	Appearance	Izgled
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	GPU adapter
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	O programu Oil & Colour
+	Oil & Colour Manages Colors	Oil & Colour upravlja bojama
+	All shortcuts reset to Oil & Colour defaults.	Sve prečice su vraćene na podrazumevane vrednosti Oil & Colour-a.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour nastavlja da pokušava; dok čuvanje ne uspe, izmene podešavanja se gube pri zatvaranju.
+	Oil & Colour — Screen Color Picker	Oil & Colour — birač boja sa ekrana
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — izvorni uređivač slika otvorenog koda, napisan u Rust-u.

@@ -4216,3 +4216,10 @@ cameraRaw	Yellow	Sárga
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	GPU-adapter
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	A Oil & Colour névjegye
+	Oil & Colour Manages Colors	A Oil & Colour kezeli a színeket
+	All shortcuts reset to Oil & Colour defaults.	Minden billentyűparancs visszaállt a Oil & Colour alapértékére.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	A Oil & Colour tovább próbálkozik; amíg a mentés nem sikerül, a beállítások módosításai bezáráskor elvesznek.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Képernyő-színválasztó
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour – nyílt forráskódú, natív képszerkesztő Rust nyelven.

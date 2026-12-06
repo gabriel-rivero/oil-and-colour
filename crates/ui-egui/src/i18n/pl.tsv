@@ -3899,3 +3899,10 @@ curves	Smooth	Wygładź
 
 # Graphics Adapter preference (#1885)
 	GPU adapter	Karta GPU
+	Oil & Colour	Oil & Colour
+	About Oil & Colour	O programie Oil & Colour
+	Oil & Colour Manages Colors	Kolorami zarządza Oil & Colour
+	All shortcuts reset to Oil & Colour defaults.	Wszystkie skróty przywrócono do ustawień domyślnych Oil & Colour.
+	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.	Oil & Colour keeps retrying; until a save succeeds, preference changes are lost when it closes.
+	Oil & Colour — Screen Color Picker	Oil & Colour — Próbnik kolorów ekranu
+	Oil & Colour is a Paint Shop Pro-compatible image editor built on PhotoCraft.	Oil & Colour — natywny edytor obrazów o otwartym kodzie źródłowym, napisany w Rust.
