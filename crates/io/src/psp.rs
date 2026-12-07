@@ -35,7 +35,8 @@ pub fn is_psp(bytes: &[u8]) -> bool {
 
 pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<ImportResult> {
     let parsed = psp_format::parse(bytes).map_err(|error| invalid(error.to_string()))?;
-    let attributes = parsed.image_attributes().map_err(|error| invalid(error.to_string()))?.ok_or_else(|| invalid("the file has no general image attributes block"))?;
+    let attributes =
+        parsed.image_attributes().map_err(|error| invalid(error.to_string()))?.ok_or_else(|| invalid("the file has no general image attributes block"))?;
     let (width, height) = attributes.dimensions().ok_or_else(|| invalid("the image has a negative dimension"))?;
     if width == 0 || height == 0 {
         return Err(invalid("the image is empty"));
@@ -47,7 +48,10 @@ pub(crate) fn import(name: &str, bytes: &[u8], ctl: &Interrupt<'_>) -> Result<Im
         if ppi.is_finite() && ppi > 0.0 {
             document.resolution_dpi = ppi as f32;
         }
-    } else if attributes.resolution_metric_kind() == psp_format::ResolutionMetric::Centimetres && attributes.resolution.is_finite() && attributes.resolution > 0.0 {
+    } else if attributes.resolution_metric_kind() == psp_format::ResolutionMetric::Centimetres
+        && attributes.resolution.is_finite()
+        && attributes.resolution > 0.0
+    {
         document.resolution_dpi = (attributes.resolution * 2.54) as f32;
     }
 
@@ -191,12 +195,7 @@ mod tests {
 
     #[test]
     fn legacy_and_modern_hue_families_map_to_the_same_mode() {
-        for (legacy, modern, mode) in [
-            (3, 17, BlendMode::Hue),
-            (4, 18, BlendMode::Saturation),
-            (5, 19, BlendMode::Color),
-            (6, 20, BlendMode::Luminosity),
-        ] {
+        for (legacy, modern, mode) in [(3, 17, BlendMode::Hue), (4, 18, BlendMode::Saturation), (5, 19, BlendMode::Color), (6, 20, BlendMode::Luminosity)] {
             assert_eq!(blend_mode(legacy), mode);
             assert_eq!(blend_mode(modern), mode);
         }

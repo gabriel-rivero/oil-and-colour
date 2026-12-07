@@ -762,7 +762,10 @@ pub fn window_title(app: &PhotocraftApp) -> String {
     if !app.session.prefs().interface.show_file_name_in_title {
         return format!("{}{}", if app.session.active().is_some_and(|d| d.is_dirty()) { "*" } else { "" }, crate::native_menu::APP_NAME);
     }
-    app.session.active().map(|d| format!("{}{} \u{2014} {}", if d.is_dirty() { "*" } else { "" }, d.doc.name, crate::native_menu::APP_NAME)).unwrap_or_else(|| crate::native_menu::APP_NAME.into())
+    app.session
+        .active()
+        .map(|d| format!("{}{} \u{2014} {}", if d.is_dirty() { "*" } else { "" }, d.doc.name, crate::native_menu::APP_NAME))
+        .unwrap_or_else(|| crate::native_menu::APP_NAME.into())
 }
 
 /// Keep the OS window title (and the taskbar / Alt-Tab entry) on the active file. Sends

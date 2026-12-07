@@ -99,7 +99,9 @@ mod info;
 mod reader;
 
 pub use block::{BLOCK_SIGNATURE, Block, BlockKind};
-pub use decode::{DecodedAlphaChannel, DecodedComposite, DecodedLayer, DecodedMask, MAX_PIXELS, decode_alpha_channels, decode_composite, decode_layers, decode_selection};
+pub use decode::{
+    DecodedAlphaChannel, DecodedComposite, DecodedLayer, DecodedMask, MAX_PIXELS, decode_alpha_channels, decode_composite, decode_layers, decode_selection,
+};
 pub use error::Error;
 pub use header::{FILE_HEADER_LEN, FileHeader, SIGNATURE, SIGNATURE_LEN, Version};
 pub use info::{

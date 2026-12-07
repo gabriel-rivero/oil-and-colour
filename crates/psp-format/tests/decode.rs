@@ -127,16 +127,8 @@ fn rgba_layer_folds_transparency_into_alpha_and_keeps_the_user_mask() {
     let blue = [0u8, 0, 255, 50];
     let transparency = [255u8, 128, 0, 255];
     let mask_samples = [0u8, 64, 128, 255];
-    let layer = layer_block(
-        "Layer 1",
-        &[
-            channel(0, 1, &red),
-            channel(0, 2, &green),
-            channel(0, 3, &blue),
-            channel(1, 0, &transparency),
-            channel(2, 0, &mask_samples),
-        ],
-    );
+    let layer =
+        layer_block("Layer 1", &[channel(0, 1, &red), channel(0, 2, &green), channel(0, 3, &blue), channel(1, 0, &transparency), channel(2, 0, &mask_samples)]);
     let bytes = document(general_info(24, false, 1), &[], &[layer]);
     let file = parse(&bytes).expect("parse");
 
@@ -196,12 +188,7 @@ fn hostile_input_never_panics_the_decoder() {
 
     let layer = layer_block(
         "Mutated",
-        &[
-            channel(0, 1, &[1, 2, 3, 4]),
-            channel(0, 2, &[5, 6, 7, 8]),
-            channel(0, 3, &[9, 10, 11, 12]),
-            channel(1, 0, &[255, 0, 128, 64]),
-        ],
+        &[channel(0, 1, &[1, 2, 3, 4]), channel(0, 2, &[5, 6, 7, 8]), channel(0, 3, &[9, 10, 11, 12]), channel(1, 0, &[255, 0, 128, 64])],
     );
     let base = document(general_info(24, false, 1), &[], &[layer]);
     for at in 0..base.len() {

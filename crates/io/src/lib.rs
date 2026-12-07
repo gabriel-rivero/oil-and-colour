@@ -485,9 +485,7 @@ fn export_stages(doc: &Document, name_or_ext: &str, opts: &ExportOptions, ctl: &
         ));
     }
     if psp::EXTENSIONS.contains(&ext.as_str()) {
-        return Err(IoError::Unsupported(
-            "Paint Shop Pro files are import-only; save as .pcraft to keep the layers, or export a flat image".into(),
-        ));
+        return Err(IoError::Unsupported("Paint Shop Pro files are import-only; save as .pcraft to keep the layers, or export a flat image".into()));
     }
     if ext == "ora" {
         return ora::export(doc);

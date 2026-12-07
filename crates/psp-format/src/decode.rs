@@ -31,12 +31,12 @@ use zune_core::bytestream::ZCursor;
 use zune_core::colorspace::ColorSpace;
 use zune_core::options::DecoderOptions;
 
+use crate::File;
 use crate::block::{Block, BlockKind};
 use crate::error::Error;
 use crate::header::Version;
 use crate::info::{Compression, LayerInfo, LayerType, Rect};
 use crate::reader::Cursor;
-use crate::File;
 
 /// Largest bitmap, in pixels, any single channel or image may decode to.
 ///
@@ -178,7 +178,8 @@ pub fn decode_composite(file: &File<'_>) -> Result<Option<DecodedComposite>, Err
 ///
 /// Formats before 4.0 store a different layer chunk layout and are refused with
 /// [`Error::VersionTooOld`].
-pub fn decode_layers(file: &File<'_>) -> Result<Vec<DecodedLayer>, Error> {    let Some(bank) = file.find(BlockKind::LayerBank) else {
+pub fn decode_layers(file: &File<'_>) -> Result<Vec<DecodedLayer>, Error> {
+    let Some(bank) = file.find(BlockKind::LayerBank) else {
         return Ok(Vec::new());
     };
     let version = file.version();
@@ -222,7 +223,8 @@ pub fn decode_selection(file: &File<'_>) -> Result<Option<DecodedMask>, Error> {
     check_chunk(WHAT, chunk_size, block.payload.len(), 36)?;
     let selection_rect = cursor.rect()?;
     let saved_rect = cursor.rect()?;
-    let (width, height) = positive_dimensions("selection", saved_rect.width().try_into().unwrap_or(i32::MIN), saved_rect.height().try_into().unwrap_or(i32::MIN))?;
+    let (width, height) =
+        positive_dimensions("selection", saved_rect.width().try_into().unwrap_or(i32::MIN), saved_rect.height().try_into().unwrap_or(i32::MIN))?;
 
     let bitmap_at = usize::try_from(chunk_size).unwrap_or(usize::MAX);
     let bitmap = block.payload.get(bitmap_at..).ok_or(Error::Unsupported { what: WHAT, detail: "the selection chunk ends past its block" })?;
@@ -279,7 +281,8 @@ fn decode_alpha_channel(block: &Block<'_>, compression: Compression, version: Ve
     let rect = cursor.rect()?;
     let saved_rect = cursor.rect()?;
     check_chunk(WHAT, chunk_size, block.payload.len(), 44)?;
-    let (width, height) = positive_dimensions("alpha channel", saved_rect.width().try_into().unwrap_or(i32::MIN), saved_rect.height().try_into().unwrap_or(i32::MIN))?;
+    let (width, height) =
+        positive_dimensions("alpha channel", saved_rect.width().try_into().unwrap_or(i32::MIN), saved_rect.height().try_into().unwrap_or(i32::MIN))?;
 
     let bitmap_at = usize::try_from(chunk_size).unwrap_or(usize::MAX);
     let bitmap = block.payload.get(bitmap_at..).ok_or(Error::Unsupported { what: WHAT, detail: "the alpha channel chunk ends past its block" })?;
@@ -300,7 +303,8 @@ fn decode_alpha_channel(block: &Block<'_>, compression: Compression, version: Ve
 
 /// The compression every document channel except the composite images uses.
 fn general_compression(file: &File<'_>) -> Result<Compression, Error> {
-    let attributes = file.image_attributes()?.ok_or(Error::Unsupported { what: "channel compression", detail: "the file has no general image attributes block" })?;
+    let attributes =
+        file.image_attributes()?.ok_or(Error::Unsupported { what: "channel compression", detail: "the file has no general image attributes block" })?;
     Ok(Compression::from_raw(attributes.compression))
 }
 
@@ -387,7 +391,9 @@ fn decode_jpeg_composite(block: &Block<'_>, attributes: &CompositeAttributes) ->
     let _image_type = cursor.u16()?;
     check_chunk("jpeg information chunk", chunk_size, block.payload.len(), 14)?;
     let start = usize::try_from(chunk_size).unwrap_or(usize::MAX);
-    let end = start.checked_add(usize::try_from(compressed_size).unwrap_or(usize::MAX)).ok_or(Error::Unsupported { what: WHAT, detail: "the JPEG length overflows" })?;
+    let end = start
+        .checked_add(usize::try_from(compressed_size).unwrap_or(usize::MAX))
+        .ok_or(Error::Unsupported { what: WHAT, detail: "the JPEG length overflows" })?;
     let stream = block.payload.get(start..end).ok_or(Error::Unsupported { what: WHAT, detail: "the JPEG claims more bytes than its block holds" })?;
 
     let options = DecoderOptions::default().set_strict_mode(false).set_max_width(65535).set_max_height(65535);
@@ -445,7 +451,8 @@ fn decode_layer(
     if !matches!(layer.layer_type, LayerType::Raster | LayerType::FloatingRasterSelection) {
         return Ok(layer);
     }
-    let (width, height) = positive_dimensions(WHAT, info.saved_image_rect.width().try_into().unwrap_or(i32::MIN), info.saved_image_rect.height().try_into().unwrap_or(i32::MIN))?;
+    let (width, height) =
+        positive_dimensions(WHAT, info.saved_image_rect.width().try_into().unwrap_or(i32::MIN), info.saved_image_rect.height().try_into().unwrap_or(i32::MIN))?;
     let bits = channel_bits(WHAT, bit_depth)?;
 
     let mut channels = Vec::new();
@@ -646,11 +653,7 @@ fn stride_for(len: usize, width: u32, height: u32, bits: u16) -> Result<usize, E
     let tight = tight_row(width, bits)?;
     let padded = tight.checked_add(3).ok_or(Error::Unsupported { what: "channel", detail: "row size overflows" })? & !3;
     let rows = usize::try_from(height).map_err(|_| Error::Unsupported { what: "channel", detail: "channel size overflows" })?;
-    if padded != tight && len >= padded.saturating_mul(rows) {
-        Ok(padded)
-    } else {
-        Ok(tight)
-    }
+    if padded != tight && len >= padded.saturating_mul(rows) { Ok(padded) } else { Ok(tight) }
 }
 
 /// Removes the row padding and expands 1- and 4-bit samples to one byte each.
