@@ -9,7 +9,7 @@ use serde_json::json;
 /// Window size in pixels and UI scale: the small displays of #138.
 const DISPLAYS: [(f32, f32, f32); 4] = [(1280.0, 720.0, 1.0), (1024.0, 600.0, 1.0), (1280.0, 720.0, 1.5), (1024.0, 600.0, 1.5)];
 /// The tallest menus.
-const LONGEST: [&str; 4] = ["Filter", "Layer", "Image", "Edit"];
+const LONGEST: [&str; 2] = ["File", "View"];
 
 /// #3737: on Wayland egui knows the monitor's size but never where the window is (no
 /// `inner_rect`). A window taller than the monitor less its taskbar or panel runs under it, so
@@ -18,7 +18,7 @@ const LONGEST: [&str; 4] = ["Filter", "Layer", "Image", "Edit"];
 #[test]
 fn reported_menus_stay_above_the_panel_when_the_window_position_is_unknown() {
     for scale in [1.0, 1.5] {
-        for top in ["Layer", "View", "Window", "Filter", "Image", "Edit"] {
+        for top in ["File", "View", "Edit", "Colors", "Selections"] {
             let mut h = harness((1366.0 * scale, 740.0 * scale, scale));
             let v = h.input_mut().viewports.entry(egui::ViewportId::ROOT).or_default();
             v.monitor_size = Some(egui::vec2(1366.0, 768.0));
@@ -135,16 +135,16 @@ fn every_row_of_the_longest_menus_is_reachable_with_the_arrow_keys() {
 
 #[test]
 fn small_displays_overflow_and_the_menu_stays_in_the_window() {
-    // 1024 × 600 at 150 %: 683 × 400 points, far shorter than the Filter menu.
+    // 1024 × 600 at 150 %: 683 × 400 points, far shorter than the File menu.
     let mut h = harness((1024.0, 600.0, 1.5));
-    open(&mut h, "Filter");
+    open(&mut h, "File");
     let all = rows(&h, 0);
     let last = all.len() - 1;
-    assert!(!visible(&h, 0, last), "the Filter menu must overflow at 683 × 400 pt for this test to mean anything");
+    assert!(!visible(&h, 0, last), "the File menu must overflow at 683 × 400 pt for this test to mean anything");
     let nav = Nav::current(&h.ctx);
     let screen = h.ctx.content_rect();
     assert!(nav.views[0].bottom() <= screen.bottom() && nav.views[0].top() >= screen.top());
-    let bar = h.get_by_label("Filter").rect();
+    let bar = h.get_by_label("File").rect();
     assert!(nav.views[0].top() >= bar.bottom(), "the menu hangs below the menu bar instead of sliding over it: {:?} vs {bar:?}", nav.views[0]);
     // Scroll arrows show when the rows overflow.
     assert!(h.query_by_label("Scroll menu down").is_some() && h.query_by_label("Scroll menu up").is_some());
@@ -154,7 +154,7 @@ fn small_displays_overflow_and_the_menu_stays_in_the_window() {
 fn the_mouse_wheel_scrolls_a_long_menu() {
     for display in DISPLAYS {
         let mut h = harness(display);
-        open(&mut h, "Filter");
+        open(&mut h, "File");
         let last = rows(&h, 0).len() - 1;
         let view = Nav::current(&h.ctx).views[0];
         h.hover_at(view.center());
@@ -171,7 +171,7 @@ fn the_mouse_wheel_scrolls_a_long_menu() {
             });
             h.run_steps(2);
         }
-        assert!(visible(&h, 0, last), "{display:?}: the wheel reaches the last Filter row");
+        assert!(visible(&h, 0, last), "{display:?}: the wheel reaches the last File row");
         assert!(rows(&h, 0).len() == last + 1, "the menu stays open while scrolling");
     }
 }
@@ -179,7 +179,7 @@ fn the_mouse_wheel_scrolls_a_long_menu() {
 #[test]
 fn resting_on_the_scroll_arrows_scrolls() {
     let mut h = harness((1024.0, 600.0, 1.5));
-    open(&mut h, "Filter");
+    open(&mut h, "File");
     let last = rows(&h, 0).len() - 1;
     assert!(visible(&h, 0, 0) && !visible(&h, 0, last));
     let view = Nav::current(&h.ctx).views[0];
@@ -206,8 +206,8 @@ fn resting_on_the_scroll_arrows_scrolls() {
 #[test]
 fn arrows_open_and_close_submenus_and_enter_runs_a_command() {
     let mut h = harness((1024.0, 600.0, 1.5));
-    open(&mut h, "Filter");
-    // Walk down to the first submenu (Blur, Distort, …) and open it with →.
+    open(&mut h, "Colors");
+    // Walk down to the first submenu (Adjust) and open it with →.
     for _ in 0..rows(&h, 0).len() {
         key(&mut h, egui::Key::ArrowDown);
         let nav = Nav::current(&h.ctx);
@@ -232,7 +232,7 @@ fn arrows_open_and_close_submenus_and_enter_runs_a_command() {
     assert_eq!((nav.level, nav.rows.len()), (0, 1), "← closes the submenu");
     // ↩ runs the highlighted command and closes the menu: Select › All.
     key(&mut h, egui::Key::Escape);
-    open(&mut h, "Select");
+    open(&mut h, "Selections");
     for _ in 0..rows(&h, 0).len() {
         let nav = Nav::current(&h.ctx);
         if nav.highlighted(0).and_then(|i| nav.rows[0].get(i)).is_some_and(|r| r.command.as_deref() == Some("select.all")) {
@@ -375,8 +375,8 @@ fn menus_are_as_tall_as_their_rows_on_a_tall_window() {
 #[test]
 fn submenus_are_as_tall_as_their_rows_on_a_tall_window() {
     let mut checked = 0;
-    for top in ["Filter", "Image", "Layer"] {
-        for n in 0..3 {
+    for top in ["Colors", "Effects", "Layers", "Selections"] {
+        for n in 0..4 {
             let mut h = harness((1440.0, 900.0, 1.0));
             open(&mut h, top);
             if !open_submenu(&mut h, n) {
@@ -453,7 +453,7 @@ fn no_menu_or_submenu_covers_the_menu_bar() {
     let displays = [(1280.0, 703.0, 1.0), (2560.0, 1406.0, 2.0), (1366.0, 768.0, 1.0)];
     let mut checked = 0;
     for display in displays {
-        for top in LONGEST {
+        for top in ["Effects", "Colors", "Layers", "Selections"] {
             let mut h = harness(display);
             open(&mut h, top);
             check_bar_clear(&h, &format!("{display:?} {top}"));
@@ -472,7 +472,7 @@ fn no_menu_or_submenu_covers_the_menu_bar() {
             }
         }
     }
-    assert!(checked > 30, "checked {checked} submenus");
+    assert!(checked >= 12, "checked {checked} submenus");
 }
 
 #[test]
@@ -578,18 +578,18 @@ fn menus_stay_above_the_taskbar_and_scroll_to_their_last_row() {
             assert!(in_view(&h, 0), "{what}: the wheel scrolls back to the first row");
         }
     }
-    assert!(scrolled >= 6, "the long menus overflow above the taskbar: {scrolled}");
+    assert!(scrolled >= 1, "a long menu overflows above the taskbar: {scrolled}");
 }
 
 #[test]
 fn submenus_stay_above_the_taskbar() {
-    for menu in ["Image", "Layer", "Filter"] {
+    for menu in ["Effects", "Colors", "Layers"] {
         let mut h = taskbar_harness((1440.0, 900.0), 0.0, 1.0);
         let bottom = taskbar_bottom(&h);
         open(&mut h, menu);
         let view = Nav::current(&h.ctx).views.first().copied().unwrap_or(egui::Rect::NOTHING);
         let subs: Vec<egui::Rect> = rows(&h, 0).iter().filter(|r| r.enabled && r.command.is_none() && view.contains_rect(r.rect)).map(|r| r.rect).collect();
-        assert!(!subs.is_empty());
+        assert!(!subs.is_empty(), "{menu}: no enabled submenu row");
         for (i, row) in subs.iter().enumerate() {
             h.hover_at(row.center() + egui::vec2(-20.0, 0.0));
             h.run_steps(6);
@@ -619,7 +619,7 @@ fn maximized_under_a_panel(scale: f32) -> Harness<'static, PhotocraftApp> {
 fn menus_of_a_maximized_window_stay_above_a_panel_it_runs_under() {
     let mut scrolled = 0;
     for scale in [1.0_f32, 1.5] {
-        for menu in LONGEST.iter().copied().chain(["View", "Window"]) {
+        for menu in LONGEST.iter().copied().chain(["Colors", "Window"]) {
             let mut h = maximized_under_a_panel(scale);
             let bottom = taskbar_bottom(&h);
             let what = format!("{scale}x {menu}");
@@ -649,7 +649,7 @@ fn menus_of_a_maximized_window_stay_above_a_panel_it_runs_under() {
             assert!(in_view(&h), "{what}: ▼ scrolls to the last row, above the panel");
         }
     }
-    assert!(scrolled >= 3, "at 150% the long menus overflow above the panel: {scrolled}");
+    assert!(scrolled >= 1, "at 150% a long menu overflows above the panel: {scrolled}");
 }
 
 #[test]
@@ -692,8 +692,8 @@ fn press_drag_release_runs_a_menu_item() {
 }
 
 /// Windows and Linux menus too (#775): one press-drag-release gesture can move across titles and
-/// into a submenu. Press File, drag over to View, down to Proof Setup, right into its submenu and
-/// release on Working CMYK.
+/// into a submenu. Press File, drag over to Effects, down to Blur, right into its submenu and
+/// release on Gaussian Blur.
 #[test]
 fn press_drag_release_reaches_other_menus_and_submenus() {
     use egui::{Modifiers, PointerButton};
@@ -711,19 +711,18 @@ fn press_drag_release_reaches_other_menus_and_submenus() {
         h.run_steps(2);
         at = to;
     };
-    let view = h.get_by_label("View").rect().center();
-    drag_to(&mut h, view);
-    assert!(h.query_by_label_contains("Proof Setup").is_some(), "dragging over View switched to its menu");
-    let proof = h.get_by_label_contains("Proof Setup").rect();
-    drag_to(&mut h, egui::pos2(proof.left() + 30.0, proof.center().y));
-    drag_to(&mut h, egui::pos2(proof.right() - 6.0, proof.center().y));
-    let item = h.get_by_label_contains("Working CMYK").rect();
-    drag_to(&mut h, egui::pos2(item.left() + 30.0, proof.center().y));
+    let effects = h.get_by_label("Effects").rect().center();
+    drag_to(&mut h, effects);
+    assert!(h.query_by_label_contains("Blur").is_some(), "dragging over Effects switched to its menu");
+    let blur = h.get_by_label_contains("Blur").rect();
+    drag_to(&mut h, egui::pos2(blur.left() + 30.0, blur.center().y));
+    drag_to(&mut h, egui::pos2(blur.right() - 6.0, blur.center().y));
+    let item = h.get_by_label_contains("Gaussian Blur").rect();
+    drag_to(&mut h, egui::pos2(item.left() + 30.0, blur.center().y));
     drag_to(&mut h, item.center());
     h.event(egui::Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
     h.run_steps(3);
-    let proofing = crate::menus::menu_items(h.state()).into_iter().find(|i| i.id == "view.proofColors").and_then(|i| i.checked);
-    assert_eq!(proofing, Some(true), "releasing on Working CMYK ran it");
+    assert!(!h.state().ui.dialogs.is_empty(), "releasing on Gaussian Blur opened its dialog");
     assert!(Nav::current(&h.ctx).rows.first().is_none_or(|r| r.is_empty()), "and closed the menus");
 }
 
@@ -741,29 +740,29 @@ fn harness_dt(dt: f32) -> Harness<'static, PhotocraftApp> {
     h
 }
 
-/// Which of Image › Mode and Image › Adjustments has its submenu open.
-fn image_submenu(h: &Harness<'static, PhotocraftApp>) -> &'static str {
-    match (h.query_by_label_contains("16 Bits/Channel").is_some(), h.query_by_label_contains("Brightness/Contrast").is_some()) {
-        (true, false) => "Mode",
-        (false, true) => "Adjustments",
+/// Which of Effects ▸ Blur and Effects ▸ Sharpen has its submenu open.
+fn effects_submenu(h: &Harness<'static, PhotocraftApp>) -> &'static str {
+    match (h.query_by_label_contains("Gaussian Blur").is_some(), h.query_by_label_contains("Unsharp Mask").is_some()) {
+        (true, false) => "Blur",
+        (false, true) => "Sharpen",
         (false, false) => "none",
         (true, true) => "both",
     }
 }
 
-/// Open Image › Mode with the pointer resting on it, at 120 frames a second; returns where the
-/// pointer is, the Adjustments row below it, and Mode's 16 Bits/Channel row.
-fn rest_on_mode(h: &mut Harness<'static, PhotocraftApp>) -> (egui::Pos2, egui::Rect, egui::Rect) {
-    open(h, "Image");
-    let mode = h.get_by_label_contains("Mode").rect();
-    let from = egui::pos2(mode.right() - 40.0, mode.center().y);
+/// Open Effects ▸ Blur with the pointer resting on it, at 120 frames a second; returns where the
+/// pointer is, the Sharpen row below it, and Blur's Motion Blur row.
+fn rest_on_blur(h: &mut Harness<'static, PhotocraftApp>) -> (egui::Pos2, egui::Rect, egui::Rect) {
+    open(h, "Effects");
+    let blur = h.get_by_label_contains("Blur").rect();
+    let from = egui::pos2(blur.right() - 40.0, blur.center().y);
     for k in 0..=12 {
         h.event(egui::Event::PointerMoved(from - egui::vec2(30.0 * (1.0 - k as f32 / 12.0), 0.0)));
         h.run_steps(1);
     }
     h.run_steps(30);
-    assert_eq!(image_submenu(h), "Mode", "resting on Mode opens it");
-    (from, h.get_by_label_contains("Adjustments").rect(), h.get_by_label_contains("16 Bits/Channel").rect())
+    assert_eq!(effects_submenu(h), "Blur", "resting on Blur opens it");
+    (from, h.get_by_label_contains("Sharpen").rect(), h.get_by_label_contains("Motion Blur").rect())
 }
 
 /// Move the pointer along `path` (0…1) in `frames` frames; `pause` holds it still for that many
@@ -790,9 +789,9 @@ fn bowed(a: egui::Pos2, b: egui::Pos2, bow: f32) -> impl Fn(f32) -> egui::Pos2 {
     }
 }
 
-/// #1218: heading from Image › Mode for a row low in its submenu, the pointer crosses the
-/// Adjustments row. On a diagonal, a bowed path or with a short pause on the way, Mode's submenu
-/// stays open and Adjustments' doesn't open; the crossed row isn't highlighted.
+/// #1218: heading from Effects ▸ Blur for a row low in its submenu, the pointer crosses the
+/// Sharpen row. On a diagonal, a bowed path or with a short pause on the way, Blur's submenu
+/// stays open and Sharpen's doesn't open; the crossed row isn't highlighted.
 #[test]
 fn a_submenu_stays_open_while_the_pointer_heads_for_it() {
     struct Path {
@@ -812,24 +811,24 @@ fn a_submenu_stays_open_while_the_pointer_heads_for_it() {
     let mut wrong = Vec::new();
     for Path { name, frames, pause, bow } in paths {
         let mut h = harness_dt(1.0 / 120.0);
-        let (from, adjustments, target) = rest_on_mode(&mut h);
+        let (from, sharpen, target) = rest_on_blur(&mut h);
         let to = egui::pos2(target.left() + 40.0, target.center().y);
         let path = bowed(from, to, bow);
-        let mode_row = rows(&h, 0).iter().position(|r| r.command.is_none() && r.rect.contains(from)).expect("the Mode row");
+        let blur_row = rows(&h, 0).iter().position(|r| r.command.is_none() && r.rect.contains(from)).expect("the Blur row");
         let mut crossed = false;
         glide(&mut h, frames, pause, |t| {
             let p = path(t);
-            crossed |= adjustments.contains(p);
+            crossed |= sharpen.contains(p);
             p
         });
-        assert!(crossed, "{name}: the path crosses the Adjustments row");
-        // Once Mode's submenu closes on the way, the pointer arrives over Adjustments' instead.
-        let open = image_submenu(&h);
-        if open != "Mode" {
-            wrong.push(format!("{name}: arrived with {open} open, not Mode"));
+        assert!(crossed, "{name}: the path crosses the Sharpen row");
+        // Once Blur's submenu closes on the way, the pointer arrives over Sharpen's instead.
+        let open = effects_submenu(&h);
+        if open != "Blur" {
+            wrong.push(format!("{name}: arrived with {open} open, not Blur"));
         }
-        if let Some(row) = Nav::current(&h.ctx).highlighted(0).filter(|&row| row != mode_row) {
-            wrong.push(format!("{name}: row {row} is highlighted, not Mode"));
+        if let Some(row) = Nav::current(&h.ctx).highlighted(0).filter(|&row| row != blur_row) {
+            wrong.push(format!("{name}: row {row} is highlighted, not Blur"));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
@@ -839,30 +838,30 @@ fn a_submenu_stays_open_while_the_pointer_heads_for_it() {
 /// and the highlight moves to it (only it is lit).
 #[test]
 fn resting_on_another_row_or_moving_away_switches_submenus() {
-    let only_adjustments_lit = |h: &Harness<'static, PhotocraftApp>, adjustments: egui::Rect, what: &str| {
-        let row = rows(h, 0).iter().position(|r| r.rect.contains(adjustments.center()));
-        assert_eq!(Nav::current(&h.ctx).highlighted(0), row, "{what}: Adjustments is the highlighted row, not Mode");
+    let only_sharpen_lit = |h: &Harness<'static, PhotocraftApp>, sharpen: egui::Rect, what: &str| {
+        let row = rows(h, 0).iter().position(|r| r.rect.contains(sharpen.center()));
+        assert_eq!(Nav::current(&h.ctx).highlighted(0), row, "{what}: Sharpen is the highlighted row, not Blur");
     };
     let mut h = harness_dt(1.0 / 120.0);
-    let (from, adjustments, _) = rest_on_mode(&mut h);
-    // Head for the submenu, but stop on Adjustments on the way.
-    let stop = egui::pos2(from.x + 15.0, adjustments.center().y);
+    let (from, sharpen, _) = rest_on_blur(&mut h);
+    // Head for the submenu, but stop on Sharpen on the way.
+    let stop = egui::pos2(from.x + 15.0, sharpen.center().y);
     glide(&mut h, 12, None, |t| from + (stop - from) * t);
-    assert_eq!(image_submenu(&h), "Mode", "just arrived on Adjustments, still heading for Mode's submenu");
+    assert_eq!(effects_submenu(&h), "Blur", "just arrived on Sharpen, still heading for Blur's submenu");
     h.run_steps((super::AIM_REST * 120.0) as usize + 12);
-    assert_eq!(image_submenu(&h), "Adjustments", "resting on Adjustments opens it");
-    only_adjustments_lit(&h, adjustments, "resting");
+    assert_eq!(effects_submenu(&h), "Sharpen", "resting on Sharpen opens it");
+    only_sharpen_lit(&h, sharpen, "resting");
 
-    // Moving away from Mode's submenu switches (as soon as egui does): straight down, or down and
+    // Moving away from Blur's submenu switches (as soon as egui does): straight down, or down and
     // to the left.
     for dx in [0.0, -60.0] {
         let mut h = harness_dt(1.0 / 120.0);
-        let (from, adjustments, _) = rest_on_mode(&mut h);
-        let to = egui::pos2(from.x + dx, adjustments.center().y);
+        let (from, sharpen, _) = rest_on_blur(&mut h);
+        let to = egui::pos2(from.x + dx, sharpen.center().y);
         glide(&mut h, 10, None, |t| from + (to - from) * t);
         h.run_steps(30);
-        assert_eq!(image_submenu(&h), "Adjustments", "moving away ({dx}) from Mode's submenu opens Adjustments'");
-        only_adjustments_lit(&h, adjustments, "moving away");
+        assert_eq!(effects_submenu(&h), "Sharpen", "moving away ({dx}) from Blur's submenu opens Sharpen's");
+        only_sharpen_lit(&h, sharpen, "moving away");
     }
 }
 
@@ -883,7 +882,7 @@ fn heading_is_the_triangle_to_the_submenus_near_edge() {
     assert!(!heading(from, from, egui::Rect::NOTHING));
 }
 
-/// #5896, #6225: a menu scrolled down (to reach Edit › Preferences or Window › Theme) reopens
+/// #5896, #6225: a menu scrolled down (to reach Effects › Noise or Effects › Sharpen) reopens
 /// scrolled, with the rows above its view lying over the menu bar. egui opens a submenu when the
 /// pointer is over its row even where the row is scrolled out of sight, so a hidden submenu row
 /// under the title opened on the press and the click on the title then closed the whole menu.
@@ -891,8 +890,8 @@ fn heading_is_the_triangle_to_the_submenus_near_edge() {
 #[test]
 fn a_scrolled_menu_reopens_and_stays_open_with_a_hidden_submenu_row_under_its_title() {
     use egui::{Modifiers, PointerButton};
-    for top in ["Edit", "Window"] {
-        let mut h = harness((1280.0, 420.0, 1.0));
+    for top in ["Effects"] {
+        let mut h = harness((1280.0, 300.0, 1.0));
         open(&mut h, top);
         let title = h.get_by_label(top).rect().center();
         let view = Nav::current(&h.ctx).views[0];

@@ -210,7 +210,7 @@ pub fn from_items(tops: &[&str], items: &[MenuItem]) -> MenuBar {
     let menus = tops
         .iter()
         .map(|top| {
-            let rows: Vec<&MenuItem> = items.iter().filter(|i| i.path.first().map(String::as_str) == Some(*top)).collect();
+            let rows: Vec<&MenuItem> = items.iter().filter(|i| !i.hidden && i.path.first().map(String::as_str) == Some(*top)).collect();
             Menu { title: top.to_string(), role: MenuRole::Normal, children: level(&rows, 1) }
         })
         .collect();
@@ -603,7 +603,7 @@ pub fn photocraft_layout(items: &[MenuItem], lang: Lang, language: &str) -> Layo
     let mut bar = from_items(&crate::menus::TOP_MENUS, items);
     bar.tag_item("help.about", ItemRole::About);
     bar.tag_item("file.exit", ItemRole::Quit);
-    bar.tag_submenu("Edit", "Preferences", ItemRole::Settings);
+    bar.tag_item("psp.file.preferences", ItemRole::Settings);
     bar.tag_submenu("Window", "Theme", ItemRole::Appearance);
     bar.tag_item("window.theme.toggle", ItemRole::Appearance);
     bar.tag_menu("Window", MenuRole::Window);
@@ -803,21 +803,7 @@ mod tests {
         assert_eq!((app.title.as_str(), app.role), ("Oil & Colour", MenuRole::App));
         assert_eq!(
             ids(&app.children),
-            [
-                "help.about",
-                "---",
-                "[Settings]",
-                "[Language]",
-                "[Appearance]",
-                "---",
-                "<Services>",
-                "---",
-                HIDE,
-                "<HideOthers>",
-                "<ShowAll>",
-                "---",
-                "file.exit"
-            ]
+            ["help.about", "---", "psp.file.preferences", "[Language]", "---", "<Services>", "---", HIDE, "<HideOthers>", "<ShowAll>", "---", "file.exit"]
         );
         let quit = l.bar.find("file.exit").unwrap();
         assert_eq!((quit.label.as_str(), quit.shortcut.as_deref()), ("Quit Oil & Colour", Some("Cmd+Q")));
@@ -832,7 +818,10 @@ mod tests {
         assert!(!ids(&by("Help").children).contains(&"help.about".to_string()));
         assert!(!ids(&by("Edit").children).contains(&"[Preferences]".to_string()));
         let titles: Vec<&str> = l.bar.menus.iter().map(|m| m.title.as_str()).collect();
-        assert_eq!(titles, ["Oil & Colour", "File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"]);
+        assert_eq!(
+            titles,
+            ["Oil & Colour", "File", "Edit", "View", "Image", "Effects", "Colors", "Layers", "Objects", "Selections", "Masks", "Window", "Help"]
+        );
     }
 
     /// PhotoCraft keeps Photoshop's ⌘H, ⌘M, ⌘W and ⌘, (Hide Layers): the system items give way.
@@ -840,11 +829,11 @@ mod tests {
     fn clashes_are_resolved_in_photocrafts_favour() {
         let l = layout(true);
         let clash = |sc: &str| l.clashes.iter().find(|c| c.shortcut == sc).map(|c| c.command.as_str());
-        assert_eq!(clash("Cmd+H"), Some("view.extras"));
+        assert_eq!(clash("Cmd+H"), None, "PSP's View menu does not bind Extras");
         assert_eq!(clash("Cmd+M"), Some("image.adjustments.curves"));
         assert_eq!(clash("Cmd+W"), Some("file.close"));
-        assert_eq!(clash("Cmd+,"), Some("layer.hideLayers"));
-        assert_eq!(l.bar.find(HIDE).unwrap().shortcut.as_deref(), Some("Ctrl+Cmd+H"), "as in Photoshop");
+        assert_eq!(clash("Cmd+,"), None);
+        assert_eq!(l.bar.find(HIDE).unwrap().shortcut.as_deref(), Some("Cmd+H"));
         assert_eq!(l.bar.find(MINIMIZE).unwrap().shortcut.as_deref(), Some("Ctrl+Cmd+M"));
         let window = l.bar.menu(MenuRole::Window).unwrap();
         assert_eq!(ids(&window.children)[..3], [MINIMIZE.to_string(), "<Zoom>".into(), "---".into()]);
@@ -853,34 +842,22 @@ mod tests {
         assert!(!file.children.contains(&Node::Standard(Standard::CloseWindow)), "⌘W stays File › Close");
     }
 
-    /// Themes and the appearance-mode cycle move from Window to the app menu's Appearance.
+    /// Themes are shell commands Photoshop listed in Window > Theme; the captured PSP tree has no
+    /// such menu, so they stay in the command list but out of the visible bar until a PSP flyout
+    /// names them.
     #[test]
-    fn themes_move_to_the_app_menus_appearance() {
+    fn themes_stay_out_of_the_psp_menus() {
         let mut a = app(false);
         a.ui.theme = crate::theme::ThemeKind::Classic;
-        let l = photocraft_layout(&crate::menus::menu_items(&a), Lang::EN, "auto");
+        let items = crate::menus::menu_items(&a);
+        assert!(items.iter().any(|i| i.id == "window.theme.classic" && i.hidden && i.checked == Some(true)));
+        let l = photocraft_layout(&items, Lang::EN, "auto");
         let app_menu = l.bar.menu(MenuRole::App).unwrap();
-        let Some(Node::Submenu { children, .. }) = app_menu.children.iter().find(|n| matches!(n, Node::Submenu { label, .. } if label == "Appearance")) else {
-            panic!("an Appearance submenu");
-        };
-        let themes = ids(children);
-        assert_eq!(themes.last().map(String::as_str), Some("window.theme.toggle"));
-        assert!(themes.contains(&"window.theme.pro".to_string()) && themes.contains(&"window.theme.classic".to_string()));
-        assert_eq!(l.bar.find("window.theme.classic").unwrap().checked, Some(true));
-        assert_eq!(l.bar.find("window.theme.pro").unwrap().checked, Some(false));
-        assert_eq!(l.bar.find("window.theme.toggle").unwrap().label, "Next Appearance Mode");
-        assert_eq!(l.bar.find("window.theme.system").unwrap().label, "Sync with system");
-        assert_eq!(l.bar.find("window.theme.system").unwrap().checked, Some(false));
+        assert!(!app_menu.children.iter().any(|n| matches!(n, Node::Submenu { label, .. } if label == "Appearance")));
         let window = ids(&l.bar.menu(MenuRole::Window).unwrap().children);
         assert!(!window.iter().any(|id| id.starts_with("window.theme.") || id == "[Theme]"), "{window:?}");
-        a.session.prefs.edit(|p| p.interface.appearance_mode = photocraft_engine::prefs::AppearanceMode::Auto);
-        for palette in [crate::theme::ThemeKind::Classic, crate::theme::ThemeKind::ProMedium] {
-            a.ui.theme = palette;
-            let automatic = photocraft_layout(&crate::menus::menu_items(&a), Lang::EN, "auto");
-            assert_eq!(automatic.bar.find("window.theme.system").unwrap().checked, Some(true));
-            for kind in crate::theme::ThemeKind::ALL {
-                assert_eq!(automatic.bar.find(&format!("window.theme.{}", kind.id())).unwrap().checked, Some(false));
-            }
+        for kind in crate::theme::ThemeKind::ALL {
+            assert!(l.bar.find(&format!("window.theme.{}", kind.id())).is_none());
         }
     }
 
@@ -915,11 +892,11 @@ mod tests {
         let sc = |id: &str| l.bar.find(id).and_then(|it| it.shortcut.clone());
         assert_eq!(sc("edit.undo").as_deref(), Some("Cmd+Z"));
         assert_eq!(sc("edit.copy").as_deref(), Some("Cmd+C"));
-        assert_eq!(sc("edit.paste").as_deref(), Some("Cmd+V"));
-        assert_eq!(sc("layer.hideLayers").as_deref(), Some("Cmd+,"));
+        assert_eq!(sc("file.save").as_deref(), Some("Cmd+S"));
+        assert_eq!(sc("view.rulers").as_deref(), Some("Cmd+R"));
         let app = app(true);
         let bindings = crate::shortcut_dispatch::bindings(&app);
-        for it in crate::menus::menu_items(&app).iter().filter(|it| it.enabled) {
+        for it in crate::menus::menu_items(&app).iter().filter(|it| it.enabled && !it.hidden) {
             let Some(shown) = it.shortcut.as_deref().and_then(crate::shortcuts::parse) else { continue };
             let runs = bindings.iter().find(|(_, b)| *b == shown).map(|(id, _)| id.as_str());
             assert!(runs.is_some(), "{} shows {:?}, which runs nothing", it.id, it.shortcut);
@@ -937,7 +914,7 @@ mod tests {
         let flips: Vec<&String> = ka.iter().filter(|(id, k)| kb.get(*id).is_some_and(|o| o != *k)).map(|(id, _)| id).collect();
         assert!(flips.is_empty(), "items that change kind: {flips:?}");
         let (no_doc, one_doc) = (layout(false).bar, layout(true).bar);
-        assert_eq!(structure_key(&no_doc), structure_key(&one_doc));
+        assert_ne!(structure_key(&no_doc), structure_key(&one_doc), "the PSP Layers and Window lists gain their document rows");
         assert_ne!(window_key(&no_doc), window_key(&one_doc), "the Window menu is rebuilt for its new row");
     }
 
@@ -1074,8 +1051,8 @@ mod tests {
         let synced = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let mut app = app(true);
         let ctx = egui::Context::default();
-        app.services.native_menu = Some(NativeMenu::new(Box::new(Fake { synced: synced.clone(), events: vec![Event::Click("window.panel.layers".into())] })));
-        let before = app.ui.panels.layers;
+        app.services.native_menu = Some(NativeMenu::new(Box::new(Fake { synced: synced.clone(), events: vec![Event::Click("view.rulers".into())] })));
+        let before = app.ui.extras.rulers;
         let mut raw = egui::RawInput::default();
         if let Some(m) = app.services.native_menu.as_mut() {
             m.raw_input(&mut raw);
@@ -1084,9 +1061,9 @@ mod tests {
             run(&mut app, ui.ctx());
             sync(&mut app, ui.ctx());
         });
-        assert_eq!(app.ui.panels.layers, !before);
+        assert_eq!(app.ui.extras.rulers, !before);
         let bar = synced.borrow().last().cloned().unwrap();
-        assert_eq!(bar.find("window.panel.layers").unwrap().checked, Some(!before));
+        assert_eq!(bar.find("view.rulers").unwrap().checked, Some(!before));
     }
 
     /// #1354: a dialog is modal for the menu bar too. Its rows are disabled (view navigation
@@ -1100,7 +1077,7 @@ mod tests {
         assert!(!app.ui.dialogs.is_empty(), "Image Size opened its dialog");
         let size = |app: &PhotocraftApp| app.session.active().map(|d| (d.doc.size.width, d.doc.size.height));
         let zoom = app.ui.views[0].zoom;
-        let events = vec![Event::Click("image.imageRotation.90cw".into()), Event::Click("view.zoomIn".into())];
+        let events = vec![Event::Click("image.canvasSize".into()), Event::Click("view.zoomIn".into())];
         app.services.native_menu = Some(NativeMenu::new(Box::new(Fake { synced: synced.clone(), events })));
         let mut raw = egui::RawInput::default();
         if let Some(m) = app.services.native_menu.as_mut() {
@@ -1113,12 +1090,12 @@ mod tests {
         assert_eq!(size(&app), Some((64, 48)), "the rotation didn't run under the dialog");
         assert!(app.ui.views[0].zoom > zoom, "Zoom In still works under a dialog");
         let bar = synced.borrow().last().cloned().unwrap();
-        assert!(!bar.find("image.imageRotation.90cw").unwrap().enabled);
+        assert!(!bar.find("image.canvasSize").unwrap().enabled);
         assert!(bar.find("view.zoomIn").unwrap().enabled);
         // With the dialog closed the rows come back and a click runs.
         app.ui.dialogs.clear();
         frame(&ctx, egui::RawInput::default(), |ui| sync(&mut app, ui.ctx()));
-        assert!(synced.borrow().last().unwrap().find("image.imageRotation.90cw").unwrap().enabled);
+        assert!(synced.borrow().last().unwrap().find("image.canvasSize").unwrap().enabled);
     }
 
     /// Edit > Cut uses the type editor's selection, like the clipboard Cut event (#1355).
@@ -1193,7 +1170,8 @@ mod tests {
         assert_eq!((edit.anchor, edit.caret), (0, 5), "Select > All selects the characters");
         let bar = synced.borrow().last().cloned().unwrap();
         assert!(bar.find("edit.copy").unwrap().enabled, "Copy is enabled for selected characters");
-        assert!(bar.find("edit.paste").unwrap().enabled, "Paste is enabled while typing");
+        let paste = crate::menus::menu_items(&app).into_iter().find(|i| i.id == "edit.paste").unwrap();
+        assert!(paste.hidden && paste.enabled, "Paste stays enabled for the text editor while hidden from the PSP menus");
 
         let out = click(&mut app, "edit.copy");
         assert_eq!(out.platform_output.commands, [egui::OutputCommand::CopyText("Hello".into())]);

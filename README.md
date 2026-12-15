@@ -26,7 +26,7 @@ already opens real Paint Shop Pro documents with their layers.
 | Test suite | 4,798 passed, 54 ignored, 2 known environment-specific GPU-timing failures (`docs/psp/HANDOVER.md` 3a) |
 | Feature inventory | First pass (`docs/psp/psp-features.md`) |
 | Reference application | **PSP 7.04 running in a Windows XP VirtualBox guest**, snapshot `psp7-installed`, driven from the host (`docs/psp/vm-plan.md` section 12) |
-| Menu tree | **Captured and transcribed** from the real application: 12 menus, 153 items (`docs/psp/menu-tree.psp7.md`) |
+| Menu tree | **Captured and transcribed** from the real application: 12 menus, 153 items (`docs/psp/menu-tree.psp7.md`); **swapped into the app** (File, Edit, View, Image, Effects, Colors, Layers, Objects, Selections, Masks, Window, Help), with 10 captured flyouts wired |
 | Code so far | `crates/psp-format`: `.psp` container, RLE/LZ77/JPEG channel decoding, composite and raster-layer pixels, masks (48 tests plus 12-file real corpus); `crates/io/src/psp.rs` opens `.psp` with its layers |
 | PSP import | **Works:** File > Open and `photocraft-cli` read `.psp`, keeping raster layers, names, opacity, blend modes, visibility and masks; vector/adjustment layers are skipped with a warning. Export is not implemented yet |
 | CI | Fork failures fixed and inherited nightlies removed; **blocked on the private-repo Actions minute quota** (`docs/psp/HANDOVER.md` 4a) |

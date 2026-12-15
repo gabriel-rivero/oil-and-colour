@@ -393,7 +393,8 @@ mod layer_thumbnail_scaling_tests {
             h.run_steps(8);
             // Filter and effect rows keep Photoshop's compact height at every thumbnail size.
             for label in ["Gaussian Blur", "Unsharp Mask", "Effects", "Drop Shadow"] {
-                let rect = h.get_by_label(label).rect();
+                // The PSP Effects menu shares the label: take the layer-panel row below the menu bar.
+                let rect = h.query_all_by_label(label).map(|n| n.rect()).find(|r| r.top() > 32.0).expect("layer sub-row");
                 assert!((rect.height() - SUB_ROW_H).abs() < 1.0, "{setting:?}: {label} was {rect:?}, expected {SUB_ROW_H}");
             }
             // Only the Smart Filters header grows, just enough for its shared-mask thumbnail.

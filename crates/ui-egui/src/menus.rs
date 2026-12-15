@@ -16,8 +16,8 @@ pub(crate) fn modal_allows(app: &PhotocraftApp, id: &str) -> bool {
     (app.ui.dialogs.is_empty() && app.ui.layers_panel_dialog.is_none() && app.discard.is_none()) || crate::shortcuts::NAV_COMMANDS.contains(&id)
 }
 
-/// Top-level menus in Photoshop order.
-pub const TOP_MENUS: [&str; 10] = ["File", "Edit", "Image", "Layer", "Type", "Select", "Filter", "View", "Window", "Help"];
+/// Top-level menus in Paint Shop Pro 7 order (the captured tree).
+pub const TOP_MENUS: [&str; 12] = crate::psp_menu_catalog::MENUS;
 
 /// UI-level commands (handled by the shell rather than the engine): id, label, menu, shortcut.
 /// The table is the engine's ([`photocraft_engine::shell_commands::SHELL_COMMANDS`]), so the
@@ -103,6 +103,11 @@ pub(crate) fn invoke_unguarded(app: &mut PhotocraftApp, ctx: &egui::Context, id:
     // A pending Pen anchor is gesture state; Edit › Undo must match the keyboard.
     if id == "edit.undo" && crate::vector_ui::pen_undo_last_point(app) {
         return Ok(Value::Null);
+    }
+    // Layers › Layer N - "name" in the PSP tree (bottom-to-top index in the active document).
+    if let Some(index) = id.strip_prefix("psp.layers.select.").and_then(|s| s.parse::<usize>().ok()) {
+        let layer = app.session.active().and_then(|st| st.doc.layers.get(index)).map(|l| l.id.0).ok_or("no such layer")?;
+        return app.run("layer.select", json!({"layer": layer}));
     }
     // Image › Crop while the Crop tool has a pending frame commits that frame (#1918).
     if id == "image.crop" && crate::crop_ui::pending(app) {
@@ -893,6 +898,13 @@ pub struct MenuItem {
     /// Edit › Menus colour (red, orange, …).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Known to the command system (shortcut dialog, palette, actions) but not drawn in the
+    /// PSP menus until a PSP flyout names it.
+    #[serde(skip)]
+    pub hidden: bool,
+    /// Why a row is greyed, shown as a tooltip.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// Is `id` implemented by the engine or the shell (a live menu item)? Shared by the menus and
@@ -924,7 +936,248 @@ const PLACE_AFTER: &[(&str, &str)] = &[
     ("filter.other.colorToAlpha", "filter.other.offset"),
 ];
 
+/// Captured PSP 7 flyout rows wired to existing commands (label, command id). Rows not wired stay
+/// greyed until their command lands; the rest of the flyout tables are still in
+/// `docs/psp/menu-tree.psp7.md` as prose.
+fn psp_flyout(parent: &str) -> Option<&'static [(&'static str, Option<&'static str>)]> {
+    Some(match parent {
+        "psp.colors.adjust" => &[
+            ("Brightness/Contrast...", Some("image.adjustments.brightnessContrast")),
+            ("Channel Mixer...", Some("image.adjustments.channelMixer")),
+            ("Color Balance...", Some("image.adjustments.colorBalance")),
+            ("Curves...", Some("image.adjustments.curves")),
+            ("Gamma Correction...", None),
+            ("Highlight/Midtone/Shadow...", Some("image.adjustments.shadowsHighlights")),
+            ("Hue/Saturation/Lightness...", Some("image.adjustments.hueSaturation")),
+            ("Hue Map...", None),
+            ("Levels...", Some("image.adjustments.levels")),
+            ("Red/Green/Blue...", None),
+            ("Threshold...", Some("image.adjustments.threshold")),
+        ],
+        "psp.colors.histogram-functions" => &[("Equalize", Some("image.adjustments.equalize")), ("Histogram Adjustment...", None), ("Stretch", None)],
+        "psp.effects.blur" => &[
+            ("Average...", Some("filter.blur.average")),
+            ("Blur", Some("filter.blur.blur")),
+            ("Blur More", Some("filter.blur.blurMore")),
+            ("Gaussian Blur...", Some("filter.blur.gaussianBlur")),
+            ("Motion Blur...", Some("filter.blur.motionBlur")),
+            ("Soften", None),
+            ("Soften More", None),
+        ],
+        "psp.effects.sharpen" => &[
+            ("Sharpen", Some("filter.sharpen.sharpen")),
+            ("Sharpen More", Some("filter.sharpen.sharpenMore")),
+            ("Unsharp Mask...", Some("filter.sharpen.unsharpMask")),
+        ],
+        "psp.effects.noise" => &[
+            ("Add...", Some("filter.noise.addNoise")),
+            ("Despeckle", Some("filter.noise.despeckle")),
+            ("Edge Preserving Smooth...", None),
+            ("Median Filter...", Some("filter.noise.median")),
+            ("Salt And Pepper Filter...", None),
+            ("Texture Preserving Smooth...", None),
+        ],
+        "psp.layers.new-adjustment-layer" => &[
+            ("Brightness/Contrast...", Some("layer.newAdjustmentLayer.brightnessContrast")),
+            ("Channel Mixer...", Some("layer.newAdjustmentLayer.channelMixer")),
+            ("Color Balance...", Some("layer.newAdjustmentLayer.colorBalance")),
+            ("Curves...", Some("layer.newAdjustmentLayer.curves")),
+            ("Hue/Saturation/Lightness...", Some("layer.newAdjustmentLayer.hueSaturation")),
+            ("Invert...", Some("layer.newAdjustmentLayer.invert")),
+            ("Levels...", Some("layer.newAdjustmentLayer.levels")),
+            ("Posterize...", Some("layer.newAdjustmentLayer.posterize")),
+            ("Threshold...", Some("layer.newAdjustmentLayer.threshold")),
+        ],
+        "psp.layers.matting" => &[
+            ("Defringe...", Some("layer.matting.defringe")),
+            ("Remove Black Matte", Some("layer.matting.removeBlackMatte")),
+            ("Remove White Matte", Some("layer.matting.removeWhiteMatte")),
+        ],
+        "psp.layers.arrange" => &[
+            ("Bring to Top", Some("layer.arrange.bringToFront")),
+            ("Move Up", Some("layer.arrange.bringForward")),
+            ("Move Down", Some("layer.arrange.sendBackward")),
+            ("Send to Bottom", Some("layer.arrange.sendToBack")),
+        ],
+        "psp.layers.merge" => &[("Merge All (Flatten)", Some("layer.flattenImage")), ("Merge Visible", Some("layer.mergeVisible"))],
+        "psp.selections.modify" => &[
+            ("Contract...", Some("select.modify.contract")),
+            ("Expand...", Some("select.modify.expand")),
+            ("Feather...", Some("select.modify.feather")),
+            ("Grow Selection", Some("select.grow")),
+            ("Select Similar", Some("select.similar")),
+            ("Transparent Color...", None),
+        ],
+        _ => return None,
+    })
+}
+
+/// PSP 7's top-level menus, from the captured catalog (the visible menus).
+fn psp_menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
+    use crate::psp_menu_catalog::{PSP_CATALOG, PspKind};
+    let mut items: Vec<MenuItem> = Vec::new();
+    let active = app.session.active();
+    for entry in PSP_CATALOG {
+        let path = vec![entry.menu.to_string()];
+        if entry.kind == PspKind::Separator {
+            items.push(MenuItem {
+                id: "---".into(),
+                label: "---".into(),
+                path,
+                shortcut: None,
+                enabled: false,
+                checked: None,
+                color: None,
+                hidden: false,
+                reason: None,
+            });
+            continue;
+        }
+        match entry.kind {
+            PspKind::Submenu => {
+                let parent = psp_label_text(entry.label);
+                if let Some(rows) = psp_flyout(entry.id) {
+                    let child_path = vec![entry.menu.to_string(), parent];
+                    for (i, &(label, command)) in rows.iter().enumerate() {
+                        let live = command.is_some_and(is_live);
+                        items.push(MenuItem {
+                            id: if live { command.unwrap_or_default().to_string() } else { format!("psp.flyout.{}.{i}", entry.id.trim_start_matches("psp.")) },
+                            label: psp_label_text(label),
+                            path: child_path.clone(),
+                            shortcut: if live { command.and_then(crate::shortcuts::default_shortcut) } else { None },
+                            enabled: live && command.is_some_and(|id| is_enabled(app, id)),
+                            checked: command.and_then(|id| checked(app, id)),
+                            color: None,
+                            hidden: false,
+                            reason: (!live).then(|| "not implemented yet".to_string()),
+                        });
+                    }
+                    continue;
+                }
+                items.push(MenuItem {
+                    id: entry.id.into(),
+                    label: parent,
+                    path,
+                    shortcut: None,
+                    enabled: false,
+                    checked: None,
+                    color: None,
+                    hidden: false,
+                    reason: Some("not implemented yet".into()),
+                });
+            }
+            PspKind::WindowListEntry if entry.menu == "Layers" => {
+                let Some(st) = active else { continue };
+                for bottom in (0..st.doc.layers.len()).rev() {
+                    let layer = &st.doc.layers[bottom];
+                    items.push(MenuItem {
+                        id: format!("psp.layers.select.{bottom}"),
+                        label: format!("Layer {} - \"{}\"", bottom + 1, layer.name),
+                        path: path.clone(),
+                        shortcut: None,
+                        enabled: true,
+                        checked: Some(st.active_layer == Some(layer.id)),
+                        color: None,
+                        hidden: false,
+                        reason: None,
+                    });
+                }
+            }
+            PspKind::WindowListEntry => {
+                let Some(active_index) = app.session.active_index() else { continue };
+                for (i, st) in app.session.documents().iter().enumerate() {
+                    items.push(MenuItem {
+                        id: format!("{DOCUMENT_ITEM}{i}"),
+                        label: st.doc.name.clone(),
+                        path: path.clone(),
+                        shortcut: None,
+                        enabled: true,
+                        checked: Some(i == active_index),
+                        color: None,
+                        hidden: false,
+                        reason: None,
+                    });
+                }
+            }
+            PspKind::Action | PspKind::Checkbox | PspKind::Radio => {
+                let psp_stub = entry.id.starts_with("psp.");
+                let live = is_live(entry.id) && !psp_stub;
+                let label = psp_label(app, entry);
+                items.push(MenuItem {
+                    id: entry.id.into(),
+                    label,
+                    path,
+                    shortcut: if live { crate::shortcuts::default_shortcut(entry.id) } else { None },
+                    enabled: live && is_enabled(app, entry.id),
+                    checked: if matches!(entry.kind, PspKind::Checkbox | PspKind::Radio) {
+                        Some(checked(app, entry.id).unwrap_or(false))
+                    } else {
+                        checked(app, entry.id)
+                    },
+                    color: None,
+                    hidden: false,
+                    reason: (!live || psp_stub).then(|| "not implemented yet".into()),
+                });
+            }
+            PspKind::Separator => {}
+        }
+    }
+    items
+}
+
+fn psp_label(app: &PhotocraftApp, entry: &crate::psp_menu_catalog::PspEntry) -> String {
+    match entry.template {
+        Some("Undo {action}") => match app.session.active().and_then(|st| st.history.undo_label()) {
+            Some(action) => format!("Undo {action}"),
+            None => "Undo Unavailable".into(),
+        },
+        Some("Redo {action}") => match app.session.active().and_then(|st| st.history.redo_labels().next()) {
+            Some(action) => format!("Redo {action}"),
+            None => "Redo".into(),
+        },
+        _ if entry.id == "help.about" => "About Oil & Colour…".into(),
+        _ => psp_label_text(entry.label),
+    }
+}
+
+/// PSP's captures print `...`; the shell's menus use `…`.
+fn psp_label_text(label: &str) -> String {
+    label.replace("...", "…")
+}
+
 pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
+    let mut items = psp_menu_items(app);
+    // Commands the PSP catalog does not name stay available to the shortcut dialog, palette,
+    // actions and the control channel, but are not drawn in the PSP menus.
+    for mut item in legacy_menu_items(app) {
+        if item.id != "---" && items.iter().any(|i| i.id == item.id) {
+            continue;
+        }
+        item.hidden = true;
+        items.push(item);
+    }
+    // PSP recent files replace the legacy recent submenu in the visible File menu later; keep
+    // the legacy rows hidden for now.
+    let prefs = app.session.prefs();
+    if !prefs.shortcuts.is_empty() {
+        for it in &mut items {
+            if prefs.shortcuts.contains_key(&it.id) {
+                it.shortcut = prefs.shortcut(&it.id, None).map(str::to_string);
+            }
+        }
+    }
+    if !prefs.menus.hidden.is_empty() {
+        items.retain(|i| !prefs.menus.is_hidden(&i.id));
+    }
+    if prefs.interface.show_menu_colors {
+        for it in &mut items {
+            it.color = prefs.menus.colors.get(&it.id).cloned();
+        }
+    }
+    items
+}
+
+fn legacy_menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
     // 1) Photoshop's full menu tree, in Photoshop order; live where we implement the command.
     let known = is_live;
     let mut items: Vec<MenuItem> = crate::menu_catalog::CATALOG
@@ -939,6 +1192,8 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             enabled: known(id) && is_enabled(app, id),
             checked: checked(app, id),
             color: None,
+            hidden: false,
+            reason: None,
         })
         .collect();
     // 2) Our commands that Photoshop's tree doesn't list (or lists under another id).
@@ -952,6 +1207,8 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             enabled: is_enabled(app, id),
             checked: checked(app, id),
             color: None,
+            hidden: false,
+            reason: None,
         });
     }
     // PSP menu rows are stubs registered for M1's menu swap; they join the bar only once PSP's
@@ -965,6 +1222,8 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             enabled: is_enabled(app, c.id),
             checked: None,
             color: None,
+            hidden: false,
+            reason: None,
         });
     }
     for mut e in extra {
@@ -1026,11 +1285,31 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             .enumerate()
             .map(|(i, p)| {
                 let label = std::path::Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| p.clone());
-                MenuItem { id: format!("file.openRecent.{i}"), label, path: rp.clone(), shortcut: None, enabled: true, checked: None, color: None }
+                MenuItem {
+                    id: format!("file.openRecent.{i}"),
+                    label,
+                    path: rp.clone(),
+                    shortcut: None,
+                    enabled: true,
+                    checked: None,
+                    color: None,
+                    hidden: false,
+                    reason: None,
+                }
             })
             .collect();
         if !recent.is_empty() {
-            recent.push(MenuItem { id: "---".into(), label: "---".into(), path: rp.clone(), shortcut: None, enabled: false, checked: None, color: None });
+            recent.push(MenuItem {
+                id: "---".into(),
+                label: "---".into(),
+                path: rp.clone(),
+                shortcut: None,
+                enabled: false,
+                checked: None,
+                color: None,
+                hidden: false,
+                reason: None,
+            });
         }
         recent.push(MenuItem {
             id: "file.clearRecent".into(),
@@ -1040,6 +1319,8 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             enabled: !app.ui.recent_files.is_empty(),
             checked: None,
             color: None,
+            hidden: false,
+            reason: None,
         });
         for (k, it) in recent.into_iter().enumerate() {
             items.insert(after + 1 + k, it);
@@ -1049,7 +1330,17 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
     if let Some(at) = items.iter().position(|i| i.id == "help.systemInfo" || i.id == "help.about") {
         items.insert(
             at,
-            MenuItem { id: "---".into(), label: "---".into(), path: vec!["Help".into()], shortcut: None, enabled: false, checked: None, color: None },
+            MenuItem {
+                id: "---".into(),
+                label: "---".into(),
+                path: vec!["Help".into()],
+                shortcut: None,
+                enabled: false,
+                checked: None,
+                color: None,
+                hidden: false,
+                reason: None,
+            },
         );
     }
     // Window: the open documents in tab order, after a separator, the active one checked.
@@ -1064,8 +1355,20 @@ pub fn menu_items(app: &PhotocraftApp) -> Vec<MenuItem> {
             enabled: true,
             checked: Some(active == Some(i)),
             color: None,
+            hidden: false,
+            reason: None,
         });
-        let separator = MenuItem { id: "---".into(), label: "---".into(), path: window(), shortcut: None, enabled: false, checked: None, color: None };
+        let separator = MenuItem {
+            id: "---".into(),
+            label: "---".into(),
+            path: window(),
+            shortcut: None,
+            enabled: false,
+            checked: None,
+            color: None,
+            hidden: false,
+            reason: None,
+        };
         let rows: Vec<MenuItem> = std::iter::once(separator).chain(docs).collect();
         if rows.len() > 1 {
             items.splice(last + 1..last + 1, rows);
@@ -1216,7 +1519,7 @@ pub fn menu_bar(app: &mut PhotocraftApp, ui: &mut egui::Ui) -> f32 {
                                 ItemCache { state, items }
                             })
                             .items;
-                        let mine: Vec<&MenuItem> = items.iter().filter(|i| i.path.first().map(String::as_str) == Some(*top)).collect();
+                        let mine: Vec<&MenuItem> = items.iter().filter(|i| !i.hidden && i.path.first().map(String::as_str) == Some(*top)).collect();
                         ui.set_min_width(220.0);
                         if mine.is_empty() {
                             ui.weak(crate::i18n::tr(lang, "(coming soon)"));
@@ -1489,6 +1792,10 @@ fn render_level_rows(ui: &mut egui::Ui, items: &[&MenuItem], depth: usize, click
                     "image.mode.bits32" => r.on_hover_text(crate::i18n::tr(lang, "Floating point")),
                     _ => r,
                 };
+                let r = match &it.reason {
+                    Some(why) if !it.enabled => r.on_disabled_hover_text(crate::i18n::tr(lang, why)),
+                    _ => r,
+                };
                 let hit = r.clicked() || released_on(ui, &r);
                 (r, hit)
             });
@@ -1648,6 +1955,8 @@ mod tests {
             enabled,
             checked: None,
             color: None,
+            hidden: false,
+            reason: None,
         };
         let (off, on, sep) = (item("Off", false), item("On", true), item("---", true));
         assert!(!submenu_enabled(&[]));
@@ -1674,21 +1983,20 @@ mod tests {
         app.run("file.new", json!({"width": 32, "height": 32})).unwrap();
         app.run("select.rect", json!({"x": 2, "y": 2, "width": 8, "height": 8})).unwrap();
         let items = menu_items(&app);
-        let top: Vec<_> = items.iter().filter(|i| i.path.len() == 1 && i.path.first().is_some_and(|p| p == "Select")).collect();
-        // The context menus' Select actions live somewhere under Select (Feather stays in Select >
-        // Modify, as in the reference menus). Make Work Path is a Paths panel action.
-        let select: Vec<_> = items.iter().filter(|i| i.path.first().is_some_and(|p| p == "Select")).collect();
+        // The PSP Selections menu carries the mapped commands; the rest stay known to the command
+        // system until a PSP flyout names them.
+        let selections: Vec<_> = items.iter().filter(|i| !i.hidden && i.path.first().is_some_and(|p| p == "Selections")).collect();
         let rows = crate::canvas_tool_menu::SELECTION_MENU.iter().chain(crate::canvas_tool_menu::NO_SELECTION_MENU).flatten();
         for &(label, id) in rows.filter(|(_, id)| id.starts_with("select.") && *id != "select.toWorkPath") {
-            assert!(select.iter().any(|i| i.id == id), "Select menu missing {label} ({id})");
+            assert!(items.iter().any(|i| i.id == id), "Select command missing {label} ({id})");
         }
-        assert!(top.iter().any(|i| i.id == "select.all"));
-        assert!(top.iter().any(|i| i.id == "select.colorRange"));
-        assert!(
-            items.iter().any(|i| i.id == "select.modify.feather" && i.path.iter().map(String::as_str).eq(["Select", "Modify"])),
-            "keep the Photoshop Modify route"
-        );
-        assert!(!top.iter().any(|i| i.id == "select.modify.feather"), "no extra top-level Feather");
+        assert!(selections.iter().any(|i| i.id == "select.all"));
+        assert!(items.iter().any(|i| i.id == "select.colorRange"));
+        let feather = items.iter().find(|i| i.id == "select.modify.feather").expect("Feather is in Selections > Modify");
+        assert_eq!(feather.path, ["Selections", "Modify"]);
+        assert!(!feather.hidden);
+        assert!(!selections.iter().any(|i| i.path.len() == 1 && i.id == "select.modify.feather"), "no extra top-level Feather");
+        assert!(!items.iter().any(|i| !i.hidden && i.path.first().is_some_and(|p| p == "Select")), "no Photoshop Select menu");
     }
 
     /// Color to Alpha (#1576) has no Photoshop counterpart: it joins Photoshop's own Filter ›
@@ -1785,14 +2093,14 @@ mod tests {
         // Nothing open: hovering a title does not open it.
         harness.get_by_label("Image").hover();
         harness.run_steps(3);
-        assert!(harness.query_by_label_contains("Open…").is_none() && harness.query_by_label_contains("Duplicate…").is_none());
+        assert!(harness.query_by_label_contains("Open…").is_none() && harness.query_by_label_contains("Flip").is_none());
         harness.get_by_label("File").click();
         harness.run_steps(3);
         assert!(harness.query_by_label_contains("Open…").is_some());
         harness.get_by_label("Image").hover();
         harness.run_steps(4);
         assert!(harness.query_by_label_contains("Open…").is_none(), "File menu should close");
-        assert!(harness.query_by_label_contains("Duplicate…").is_some(), "Image menu should open on hover");
+        assert!(harness.query_by_label_contains("Flip").is_some(), "Image menu should open on hover");
     }
 
     /// An open menu reuses its items between frames (building them costs far more than a frame on
@@ -1977,9 +2285,9 @@ mod tests {
             assert!(a.height() >= font + 8.0, "{theme:?}: item height {} for a {font} pt font", a.height());
             assert!(b.top() - a.top() >= font + 10.0, "{theme:?}: rows {} apart", b.top() - a.top());
             // #402: rows touch (no dialog spacing between them), so long menus fit the window.
-            let next = harness.get_by_label_contains("New from Clipboard").rect();
-            assert!((next.top() - a.bottom()).abs() < 0.5, "{theme:?}: {} pt between rows", next.top() - a.bottom());
-            assert!(next.top() - a.top() <= 24.5, "{theme:?}: rows {} apart", next.top() - a.top());
+            let next = harness.get_by_label_contains("Browse…").rect();
+            assert!((next.top() - b.bottom()).abs() < 0.5, "{theme:?}: {} pt between rows", next.top() - b.bottom());
+            assert!(next.top() - b.top() <= 24.5, "{theme:?}: rows {} apart", next.top() - b.top());
         }
     }
 
@@ -1998,7 +2306,7 @@ mod tests {
         harness.run_steps(3);
         // Opening a top-level menu with many entries must not grow its popup past the viewport.
         use egui_kittest::kittest::Queryable;
-        harness.get_by_label("Filter").click();
+        harness.get_by_label("File").click();
         harness.run_steps(3);
         let viewport = harness.ctx.content_rect();
         let max_bottom = harness
@@ -2024,12 +2332,13 @@ mod tests {
         );
         PhotocraftApp::setup_context(&harness.ctx, crate::theme::ThemeKind::ALL[0]);
         harness.run_steps(3);
-        harness.get_by_label("Filter").click();
+        harness.get_by_label("File").click();
         harness.run_steps(3);
 
-        let item = harness.get_by_label_contains("Filter Gallery…");
+        let item = harness.get_by_label_contains("Exit");
         let before = item.rect().top();
-        harness.hover_at(item.rect().center());
+        let view = crate::menu_nav::Nav::current(&harness.ctx).views[0];
+        harness.hover_at(view.center());
         harness.event(egui::Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
             delta: egui::vec2(0.0, -80.0),
@@ -2038,7 +2347,7 @@ mod tests {
         });
         harness.run_steps(4);
 
-        let after = harness.get_by_label_contains("Filter Gallery…").rect().top();
+        let after = harness.get_by_label_contains("Exit").rect().top();
         assert!(after < before - 1.0, "mouse wheel should move tall menu content: {before} -> {after}");
     }
 
@@ -2087,6 +2396,55 @@ mod tests {
         assert!(
             matches!(&params[0].kind, crate::filter_dialog::Kind::Choice { options, .. } if options[0] == "srgb" && !options.iter().any(|v| v.contains('/')))
         );
+    }
+
+    #[test]
+    fn the_visible_menus_are_the_captured_psp_tree() {
+        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        app.run("file.new", json!({"width": 64, "height": 48})).unwrap();
+        app.run("layer.new.layer", json!({"name": "Top"})).unwrap();
+        let items = menu_items(&app);
+        assert_eq!(TOP_MENUS, ["File", "Edit", "View", "Image", "Effects", "Colors", "Layers", "Objects", "Selections", "Masks", "Window", "Help"]);
+        let visible: Vec<&MenuItem> = items.iter().filter(|i| !i.hidden).collect();
+        assert!(visible.iter().all(|i| TOP_MENUS.contains(&i.path[0].as_str())), "only the PSP top-level menus are drawn");
+        assert!(visible.iter().any(|i| i.id == "file.new" && i.enabled));
+        let stub = visible.iter().find(|i| i.id == "psp.layers.new-vector-layer").expect("a PSP stub row");
+        assert!(!stub.enabled && stub.reason.as_deref() == Some("not implemented yet"));
+        let submenu = visible.iter().find(|i| i.id == "psp.file.workspace").expect("a PSP submenu placeholder");
+        assert!(!submenu.enabled && submenu.reason.is_some());
+        // Wired captured flyouts open as submenus.
+        let blur = visible.iter().find(|i| i.id == "filter.blur.gaussianBlur").expect("Effects › Blur flyout");
+        assert_eq!(blur.path, ["Effects", "Blur"]);
+        assert!(blur.enabled);
+        let adjust = visible.iter().find(|i| i.id == "image.adjustments.levels").expect("Colors › Adjust flyout");
+        assert_eq!(adjust.path, ["Colors", "Adjust"]);
+        // Layers menu lists the document's layers, top first.
+        let layers: Vec<&str> = visible.iter().filter(|i| i.id.starts_with("psp.layers.select.")).map(|i| i.label.as_str()).collect();
+        assert_eq!(layers, ["Layer 2 - \"Top\"", "Layer 1 - \"Background\""]);
+        // Photoshop-only rows stay known to the command system, hidden from the bar.
+        for id in ["layer.new.layer", "edit.fade", "window.theme.classic", "file.newFromClipboard"] {
+            assert!(items.iter().any(|i| i.id == id && i.hidden), "{id}");
+        }
+        // Help menu search still finds the hidden commands; the About label is ours.
+        assert!(search_items(&items, "Levels", crate::i18n::Lang::EN).iter().any(|i| i.id == "image.adjustments.levels"));
+        let about = visible.iter().find(|i| i.id == "help.about").unwrap();
+        assert_eq!(about.label, "About Oil & Colour…");
+    }
+
+    #[test]
+    fn the_psp_layers_list_selects_a_layer() {
+        let mut app = PhotocraftApp::new(photocraft_engine::Session::new(), crate::Services::default());
+        app.run("file.new", json!({"width": 8, "height": 8})).unwrap();
+        let top = app.run("layer.new.layer", json!({"name": "Top"})).unwrap()["layer"].as_u64().unwrap();
+        let ctx = egui::Context::default();
+        let items = menu_items(&app);
+        let bottom_row = items.iter().find(|i| i.id == "psp.layers.select.0").expect("background row");
+        assert_eq!(bottom_row.checked, Some(false));
+        let top_row = items.iter().find(|i| i.id == "psp.layers.select.1").expect("top row");
+        assert_eq!(top_row.checked, Some(true));
+        invoke(&mut app, &ctx, "psp.layers.select.0", Value::Null).unwrap();
+        assert_ne!(app.session.active().unwrap().active_layer.unwrap().0, top);
+        assert!(invoke(&mut app, &ctx, "psp.layers.select.9", Value::Null).is_err());
     }
 }
 
@@ -2251,7 +2609,7 @@ mod window_documents_tests {
     /// The rows after Window's last own item: a separator and the documents.
     fn listed(app: &PhotocraftApp) -> Vec<(String, String, Option<bool>)> {
         let items = menu_items(app);
-        let window: Vec<&MenuItem> = items.iter().filter(|i| i.path == ["Window"]).collect();
+        let window: Vec<&MenuItem> = items.iter().filter(|i| !i.hidden && i.path == ["Window"]).collect();
         let at = window.iter().position(|i| i.id.starts_with(DOCUMENT_ITEM)).unwrap_or(window.len());
         if at > 0 && at < window.len() {
             assert_eq!(window[at - 1].label, "---", "a separator comes before the documents");
@@ -2272,7 +2630,7 @@ mod window_documents_tests {
         assert_eq!(listed(&app), [row(0, false), row(1, false), row(2, true)]);
         // It stays last in Window, after the panels.
         let items = menu_items(&app);
-        let last = items.iter().rposition(|i| i.path.first().map(String::as_str) == Some("Window")).unwrap();
+        let last = items.iter().rposition(|i| !i.hidden && i.path.first().map(String::as_str) == Some("Window")).unwrap();
         assert_eq!(items[last].id, "window.document.2");
 
         assert_eq!(invoke(&mut app, &ctx, "window.document.0", json!({})).unwrap(), json!({"document": 0}));
@@ -2303,8 +2661,9 @@ mod window_documents_tests {
         assert_eq!(translated_menu_label(de, row), "Layers");
         let bar = crate::native_menu::photocraft_layout(&items, de, "de").bar;
         assert_eq!(bar.find("window.document.0").map(|i| i.label.as_str()), Some("Layers"));
-        let panel = items.iter().find(|i| i.path == ["Window"] && i.label == "Layers").unwrap();
-        assert_eq!(bar.find(&panel.id).map(|i| i.label.as_str()), Some("Ebenen"), "Window › Layers is still translated");
+        let panel = items.iter().find(|i| i.id == "window.panel.layers").unwrap();
+        assert!(panel.hidden, "the Photoshop Layers panel toggle is not a PSP menu row yet");
+        assert_eq!(translated_menu_label(de, panel), "Ebenen", "the command list still translates it");
     }
 
     /// The rows go through the control channel's `ui.menu.invoke`, like a click.

@@ -897,14 +897,13 @@ mod tests {
     }
 
     #[test]
-    fn opens_from_the_select_menu_without_touching_the_document() {
+    fn opens_from_the_command_without_touching_the_document() {
         let mut h = harness(app_with_doc());
         let rev = h.state().session.active().unwrap().revision;
-        h.get_by_label("Select").click();
-        h.run_steps(2);
-        h.get_by_label("Color Range…").click();
+        let ctx = h.ctx.clone();
+        crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap();
         h.run_steps(3);
-        assert!(h.state().ui.dialogs.iter().any(|d| owns(&d.fields)), "Select › Color Range… must open the dialog");
+        assert!(h.state().ui.dialogs.iter().any(|d| owns(&d.fields)), "Color Range must open the dialog");
         for label in ["Color Range", "Fuzziness:", "Localized Color Clusters", "Invert", "Selection", "Color Range preview", "Add to Sample"] {
             assert!(h.query_by_label(label).is_some(), "missing {label}");
         }
@@ -1268,9 +1267,8 @@ mod tests {
         });
         h.run_steps(6);
         assert!(h.state().gpu.is_none(), "the CPU canvas");
-        h.get_all_by_label("Select").next().expect("the Select menu").click();
-        h.run_steps(3);
-        h.get_by_label("Color Range…").click();
+        let ctx = h.ctx.clone();
+        crate::menus::invoke(h.state_mut(), &ctx, COMMAND, json!({})).unwrap();
         h.run_steps(6);
         let id = dialog_id(h.state());
         let area = h.ctx.memory(|m| m.area_rect(egui::Id::new(("dialog", id)))).expect("the dialog is drawn");

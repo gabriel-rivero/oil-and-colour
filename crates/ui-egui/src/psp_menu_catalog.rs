@@ -13,7 +13,7 @@
 use std::collections::HashSet;
 
 /// The twelve top-level menus PSP 7 draws, in bar order.
-const MENUS: [&str; 12] = ["File", "Edit", "View", "Image", "Effects", "Colors", "Layers", "Objects", "Selections", "Masks", "Window", "Help"];
+pub const MENUS: [&str; 12] = ["File", "Edit", "View", "Image", "Effects", "Colors", "Layers", "Objects", "Selections", "Masks", "Window", "Help"];
 
 /// What the capture drew on a row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

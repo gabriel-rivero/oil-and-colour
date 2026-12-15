@@ -60,7 +60,7 @@ fn alt_focuses_the_bar_arrows_move_and_down_opens_the_lit_menu() {
     assert_eq!(Keys::current(&h.ctx).focus, Some(1), "→ moves to Edit");
     key(&mut h, egui::Key::ArrowLeft);
     key(&mut h, egui::Key::ArrowLeft);
-    assert_eq!(Keys::current(&h.ctx).focus, Some(9), "← wraps round to Help");
+    assert_eq!(Keys::current(&h.ctx).focus, Some(11), "← wraps round to Help");
     key(&mut h, egui::Key::ArrowRight);
     key(&mut h, egui::Key::ArrowRight);
     assert_eq!(Keys::current(&h.ctx).focus, Some(1));
@@ -147,7 +147,7 @@ fn alt_with_a_letter_opens_that_menu_and_enter_opens_the_lit_one() {
     key(&mut h, egui::Key::F10);
     key(&mut h, egui::Key::V);
     h.run_steps(2);
-    assert!(is_open(&h.ctx) && h.query_by_label_contains("Zoom In").is_some(), "a letter on the focused bar opens that menu (V = View)");
+    assert!(is_open(&h.ctx) && h.query_by_label_contains("Zoom In By 1").is_some(), "a letter on the focused bar opens that menu (V = View)");
 }
 
 #[test]
@@ -155,7 +155,7 @@ fn a_letter_in_an_open_menu_runs_the_row_with_that_mnemonic_or_opens_its_submenu
     let mut h = bar();
     alt_key(&mut h, egui::Key::V);
     h.run_steps(2);
-    assert!(h.query_by_label_contains("Zoom In").is_some(), "View is open");
+    assert!(h.query_by_label_contains("Zoom In By 1").is_some(), "View is open");
     let level = rows(&h, 0);
     let zoom_in = level.iter().find(|r| r.command.as_deref() == Some("view.zoomIn")).expect("Zoom In row");
     let letter = zoom_in.mnemonic.expect("Zoom In has a mnemonic");
@@ -166,8 +166,8 @@ fn a_letter_in_an_open_menu_runs_the_row_with_that_mnemonic_or_opens_its_submenu
     assert!(h.state().ui.views[0].zoom > zoom, "the letter ran Zoom In ({letter})");
     assert!(!is_open(&h.ctx), "and closed the menu");
     // A submenu's letter opens it, with its first row lit.
-    alt_key(&mut h, egui::Key::V);
-    h.run_steps(2);
+    h.get_by_label("Colors").click();
+    h.run_steps(3);
     let level = rows(&h, 0);
     let sub = level.iter().find(|r| r.command.is_none() && r.enabled && r.mnemonic.is_some()).expect("an enabled submenu with a mnemonic");
     let letter = sub.mnemonic.unwrap();

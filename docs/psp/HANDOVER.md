@@ -1,9 +1,9 @@
 # Handover
 
-Last updated: **2026-12-05** (`.psp` pixel decoding landed and the app opens PSP files with their
-layers; on 2026-11-27 the PSP menu catalog and its 76 command stubs were generated from the
-transcribed tree, and the desktop toolchain was reinstalled after the NVMe upgrade). Next session
-starts at section 4.
+Last updated: **2026-12-14** (the PSP 7 menus replace Photoshop's in the window and on macOS:
+12 menus, 76 stubs greyed with a tooltip, 10 captured flyouts wired, the Layers list selects
+layers; 2026-12-05 `.psp` pixel decoding landed and the app opens PSP files with their layers).
+Next session starts at section 4.
 Read this first, then `docs/psp/VISION.md`, then `docs/psp/roadmap.md` section "Immediate backlog".
 
 ## 1. Where the work stands
@@ -26,6 +26,22 @@ Decided (see `docs/psp/decisions.md`):
   there and snapshot `psp7-installed` exists.
 - **No scheduled CI; platform jobs are manual** (D15, 2026-10-30), after the nightlies failed daily
   and exhausted the private repo's Actions minutes.
+
+Done on 2026-12-14 (working tree):
+
+- **PSP's 12 menus replace Photoshop's** in the in-window bar and the macOS native menu:
+  File, Edit, View, Image, Effects, Colors, Layers, Objects, Selections, Masks, Window, Help.
+  `menus::menu_items` draws the captured `PSP_CATALOG` rows; the 76 `psp.*` stubs and unwired
+  submenus are greyed with a "not implemented yet" tooltip. Photoshop-only commands stay in the
+  list the shortcut dialog, command palette and actions read, hidden from the bar.
+- Ten captured flyouts open with their captured rows, wired to existing engine commands where
+  one matches: Colors › Adjust and Histogram Functions; Effects › Blur, Sharpen and Noise;
+  Layers › New Adjustment Layer, Matting, Arrange and Merge; Selections › Modify. Unwired flyout
+  rows are greyed.
+- The Layers menu lists the active document's layers (`Layer N - "name"`, active checked) and
+  selects one through `layer.select`; the Window menu lists the open documents.
+- Tests updated for the PSP tree (navigation, mnemonics, macOS layout, clash resolution, Help
+  search); new tests pin the visible menu tree and the layer-list selection.
 
 Done on 2026-12-05 (all committed):
 
@@ -216,7 +232,12 @@ Assumed / not yet verified:
 
 ## 4. Next actions, in order
 
-**Next, in this order (2026-12-05).** (History below is kept for the record.)
+**Next, in this order (2026-12-14).** (History below is kept for the record.)
+
+- **Done 2026-12-14:** the PSP 12-menu bar is live (see section 1). Next M1 steps: the rest of
+  the captured flyout tables, remap the default shortcuts to PSP's printed ones, then the theme
+  (classic grey chrome, tool palette left, colour palette bottom, layers right) and panels.
+  The M2 corpus matrix and `.psp` writer (M3) are unchanged below.
 
 0. **Done 2026-12-05:** `.psp` composites and raster layers decode and open in the app;
    dependencies updated. The work remaining for M2's exit: generate the corpus matrix (item 2) and

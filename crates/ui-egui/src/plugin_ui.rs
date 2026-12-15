@@ -32,11 +32,23 @@ pub fn insert_menu_items(app: &PhotocraftApp, items: &mut Vec<MenuItem>) {
                 enabled,
                 checked: None,
                 color: None,
+                hidden: false,
+                reason: None,
             }
         })
         .collect();
     if !extra.is_empty() {
-        extra.push(MenuItem { id: "---".into(), label: "---".into(), path: path.clone(), shortcut: None, enabled: false, checked: None, color: None });
+        extra.push(MenuItem {
+            id: "---".into(),
+            label: "---".into(),
+            path: path.clone(),
+            shortcut: None,
+            enabled: false,
+            checked: None,
+            color: None,
+            hidden: false,
+            reason: None,
+        });
     }
     for (k, it) in extra.into_iter().enumerate() {
         items.insert(at + k, it);

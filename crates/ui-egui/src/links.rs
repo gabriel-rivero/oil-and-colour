@@ -101,9 +101,25 @@ mod tests {
     #[test]
     fn help_menu_lists_links_then_separator_then_system_info_and_about() {
         let app = PhotocraftApp::new(photocraft_engine::Session::new(), Default::default());
-        let help: Vec<String> = crate::menus::menu_items(&app).into_iter().filter(|i| i.path == ["Help"]).map(|i| i.id).collect();
-        assert_eq!(help, ["help.discord", "help.website", "help.artcraftWebsite", "help.github", "help.reportIssue", "---", "help.systemInfo", "help.about"]);
+        let items = crate::menus::menu_items(&app);
+        let help: Vec<String> = items.iter().filter(|i| !i.hidden && i.path == ["Help"]).map(|i| i.id.clone()).collect();
+        assert_eq!(
+            help,
+            [
+                "psp.help.tip-of-the-day",
+                "---",
+                "psp.help.context-help",
+                "psp.help.help-topics",
+                "psp.help.product-tour",
+                "psp.help.tutorials",
+                "psp.help.jasc-software-online",
+                "---",
+                "help.about"
+            ]
+        );
         for (id, _) in COMMANDS {
+            let hidden = items.iter().find(|i| i.id == *id).expect("the link command stays in the command list");
+            assert!(hidden.hidden, "{id} is not a PSP menu row yet");
             assert!(crate::menus::is_live(id) && crate::menus::is_enabled(&app, id), "{id}");
         }
     }

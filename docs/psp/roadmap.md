@@ -47,14 +47,22 @@ extracted as the parser's first real-file oracle.
 Exit: a PSP 7 screenshot and ours side by side are recognisably the same application; every menu
 item dispatches (or is disabled with a tooltip "not yet implemented").
 
-Status 2026-12-05: **the catalog and its stubs exist; the menus are not swapped yet.**
-`crates/ui-egui/src/psp_menu_catalog.rs` is generated from the transcription by
-`cargo xtask psp-catalog [--check]` (typed rows: labels, shortcuts, kinds, separators, greyed
-state), with tests for tree agreement, live ids and label templates. Rows whose behaviour already
-exists map to engine ids (`file.save`, `edit.undo`, `select.all`, `view.rulers`, ...); the other 76
-register as `psp.*` commands in `crates/engine/src/psp_cmds.rs` and answer "not implemented yet".
-`cargo xtask psp-parity` reports 33 of 109 actionable rows wired (30.3%). Next: render PSP's 12
-menus from it behind a mode switch, remap shortcuts, then the theme and panels.
+Status 2026-12-14: **PSP's 12 menus are in the bar.** `crates/ui-egui/src/psp_menu_catalog.rs` is
+generated from the transcription by `cargo xtask psp-catalog [--check]` (typed rows: labels,
+shortcuts, kinds, separators, greyed state), with tests for tree agreement, live ids and label
+templates. Rows whose behaviour already exists map to engine ids (`file.save`, `edit.undo`,
+`select.all`, `view.rulers`, ...); the other 76 register as `psp.*` commands in
+`crates/engine/src/psp_cmds.rs` and answer "not implemented yet". `cargo xtask psp-parity` reports
+33 of 109 actionable rows wired (30.3%). The in-window and macOS menu bars now draw File, Edit,
+View, Image, Effects, Colors, Layers, Objects, Selections, Masks, Window and Help in that order,
+with the stubs and unwired submenus greyed with a "not implemented yet" tooltip; ten captured
+flyouts (Colors > Adjust and Histogram Functions, Effects > Blur/Sharpen/Noise, Layers > New
+Adjustment Layer/Matting/Arrange/Merge, Selections > Modify) open their captured rows, wired to
+the existing commands. The Layers menu lists the document's layers and selects one; the Window
+menu lists the open documents. Photoshop-only commands stay in the command list (shortcut
+dialog, palette, actions, control channel) but are not drawn in the PSP menus until a captured
+flyout names them. Still open: the remaining flyout tables (still prose in `menu-tree.psp7.md`),
+remapping the default shortcuts to PSP's printed ones, then the theme and panels.
 
 ## M2 -- Open the archive: `.psp` read (3-4 weeks)
 
@@ -200,10 +208,14 @@ notes state exactly what is and is not at parity.
 
 ### Still missing from item 8 (codeable now)
 
-- First-level flyout tables: the catalog is top-level only; the flyout contents are prose in
-  `menu-tree.psp7.md`'s Notes column.
-- Menu swap: replace Photoshop's `menu_catalog.rs` tree with `psp_menu_catalog.rs`, including
-  dispatch to the stubs and a disabled-with-reason state.
+- ~~Menu swap~~ **Done 2026-12-14**: the 12 PSP menus replace Photoshop's in the in-window and
+  macOS bars; stubs and unwired submenus are greyed with "not implemented yet"; ten captured
+  flyouts are wired (see the M1 status above).
+- First-level flyout tables: the catalog is still top-level only; the flyout contents are prose
+  in `menu-tree.psp7.md`'s Notes column, and only the ten wired flyouts above have children so far.
+- Shortcut remap: the menu rows of live commands still show their existing PhotoCraft defaults,
+  not PSP's printed shortcuts (greyed stubs show none so a displayed key never runs another
+  command).
 
 ## Risks and mitigations
 

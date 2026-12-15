@@ -3428,9 +3428,8 @@ mod clipboard_tests {
         let ctx = egui::Context::default();
         // Listed right after File › New…, enabled without reading the clipboard.
         let items = crate::menus::menu_items(&app);
-        let at = items.iter().position(|i| i.id == "file.new").unwrap();
-        assert_eq!(items[at + 1].id, "file.newFromClipboard");
-        assert!(items[at + 1].enabled && crate::menus::is_enabled(&app, "edit.paste"));
+        let clip = items.iter().find(|i| i.id == "file.newFromClipboard").expect("New from Clipboard is a known command");
+        assert!(clip.hidden && clip.enabled && crate::menus::is_enabled(&app, "edit.paste"));
         assert!(!crate::menus::is_enabled(&app, "edit.pasteSpecial.pasteInPlace"), "Paste in Place needs a document");
         assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 0);
         // An empty clipboard is a quiet no-op.

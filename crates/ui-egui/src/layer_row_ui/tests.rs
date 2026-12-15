@@ -172,7 +172,8 @@ fn the_eyes_on_the_effects_rows_hide_and_show_effects() {
     };
     let steps = |h: &Harness<'_, PhotocraftApp>| h.state().session.active().unwrap().history.past_len();
     let eye = |h: &Harness<'_, PhotocraftApp>, row: &str| {
-        let r = h.get_by_label(row).rect();
+        // The PSP Effects menu shares the label: take the layer-panel row below the menu bar.
+        let r = h.query_all_by_label(row).map(|n| n.rect()).find(|r| r.top() > 32.0).expect("layer row");
         pos2(r.left() + 45.0, r.center().y)
     };
     let (settings, n) = (h.state().session.active().unwrap().doc.layer(photocraft_doc::LayerId(id)).unwrap().effects.items.clone(), steps(&h));

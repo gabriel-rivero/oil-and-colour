@@ -329,11 +329,11 @@ mod tests {
             let item = crate::menus::menu_items(app).into_iter().find(|i| i.id == toggle).unwrap();
             assert_eq!(item.enabled, label.is_some());
             assert_eq!(item.label, label.unwrap_or("Enable Layer Mask"));
+            assert!(item.hidden, "the layer mask toggle stays known to the command list, not a PSP menu row yet");
             for lang in [crate::i18n::Lang::EN, crate::i18n::Lang::from_pref("fr")] {
                 let layout = crate::native_menu::photocraft_layout(&crate::menus::menu_items(app), lang, lang.code());
-                let native = layout.bar.find(toggle).unwrap();
-                assert_eq!(native.label, crate::i18n::tr(lang, &item.label));
-                assert_eq!(native.enabled, item.enabled);
+                assert!(layout.bar.find(toggle).is_none(), "a hidden command is not drawn in the native menu");
+                assert_eq!(crate::i18n::tr(lang, &item.label), crate::i18n::tr_id(lang, toggle, &item.label));
             }
         };
         check(&app, None);
